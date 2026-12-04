@@ -1,0 +1,46 @@
+<section class="view ed" id="vEd" hidden>
+  <nav class="tb" id="tb" aria-label="Ferramentas"></nav>
+  <div class="ctx" id="ctx"></div>
+  <div class="cvw" id="cvw">
+    <canvas id="cv"></canvas>
+    <textarea id="txtEd" spellcheck="false" hidden></textarea>
+    <div class="zinfo">
+      <button id="zOut" title="Afastar (Ctrl -)">−</button><span id="zPct">100%</span><button id="zIn" title="Aproximar (Ctrl +)">+</button>
+      <button id="zFit" title="Ajustar a prancheta (Ctrl 0)">Ajustar</button><button id="z100" title="Tamanho real (Ctrl 1)">1:1</button>
+    </div>
+  </div>
+  <aside class="edp" id="edp">
+    <details open><summary>Cor e contorno</summary>
+      <div class="prow"><span>Preenchimento</span><input type="color" id="pFill" value="#1d3557"><label class="none"><input type="checkbox" id="pFillNone"> nenhum</label></div>
+      <div class="prow"><span>Contorno</span><input type="color" id="pStroke" value="#000000"><label class="none"><input type="checkbox" id="pStrokeNone"> nenhum</label></div>
+      <div class="prow"><span>Espessura</span><input type="range" id="pSw" min="0" max="60" step="0.5" value="2"><input type="number" class="num" id="pSwN" min="0" max="500" step="0.5" value="2" style="width:58px"></div>
+      <div class="prow"><span>Opacidade</span><input type="range" id="pOp" min="0" max="100" value="100"><output id="pOpO" style="width:38px;text-align:right">100%</output></div>
+      <div class="prow"><span>Pontas</span><select id="pCap" style="height:30px"><option value="round">Redondas</option><option value="butt">Retas</option><option value="square">Quadradas</option></select></div>
+      <div class="prow"><span>Tracejado</span><select id="pDash" style="height:30px"><option value="">Contínuo</option><option value="4,4">Tracejado</option><option value="1,4">Pontilhado</option><option value="12,6">Traço longo</option></select></div>
+      <div class="sw" id="pSwatches" aria-label="Cores"></div>
+    </details>
+    <details open><summary>Transformar</summary>
+      <div class="grid4">
+        <label>X <input type="number" class="num" id="tX" step="1"></label><label>Y <input type="number" class="num" id="tY" step="1"></label>
+        <label>L <input type="number" class="num" id="tW" step="1" min="0"></label><label>A <input type="number" class="num" id="tH" step="1" min="0"></label>
+        <label>Giro° <input type="number" class="num" id="tR" step="1"></label><label><input type="checkbox" id="tLock" checked> proporção</label>
+      </div>
+    </details>
+    <details open id="shpBox" hidden><summary>Forma</summary><div id="shpParams"></div>
+      <div class="ibtns"><button id="bToCurves">Converter em curvas</button></div>
+    </details>
+    <details open><summary>Organizar</summary>
+      <div class="ibtns" id="arrange"></div>
+      <div class="ibtns" id="align"></div>
+      <div class="ibtns" id="bool"></div>
+    </details>
+    <details open><summary>Camadas</summary>
+      <div class="ibtns">
+        <button id="lyAdd" title="Nova camada">+ Camada</button><button id="lyDup" title="Duplicar camada">Duplicar</button>
+        <button id="lyUp" title="Subir camada">↑</button><button id="lyDown" title="Descer camada">↓</button>
+        <button id="lyDel" title="Excluir camada">Excluir</button><button id="lyMove" title="Mover a seleção para a camada ativa">Seleção → aqui</button>
+      </div>
+      <div class="lys" id="lys"></div>
+    </details>
+  </aside>
+</section>

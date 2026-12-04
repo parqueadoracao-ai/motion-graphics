@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vetor — imagem para SVG</title>
+<!--EDITOR_CSS-->
 <style>
 /* VOICE: ferramenta de bancada, calma e precisa, para quem desenha.
    IDEA: mesa de luz: o original embaixo, o vetor por cima, uma régua que separa os dois.
@@ -16,7 +17,8 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:56px minmax(0,1fr);height:100vh}
+.app{display:grid;grid-template-rows:56px minmax(0,1fr);height:100vh}
+.view.vet{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 header{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel)}
 header h1{font-size:17px;margin:0 8px 0 0;font-weight:700;white-space:nowrap}
 header h1 small{color:var(--sub);font-weight:500;font-size:12px;margin-left:6px}
@@ -71,19 +73,45 @@ select{width:100%;height:38px;border-radius:8px;border:1px solid var(--line);bac
 .note{font-size:12px;color:var(--sub);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#222a38;border:1px solid var(--line);padding:10px 16px;border-radius:8px;display:none;z-index:5}
 .toast.on{display:block}
-@media(max-width:860px){body{overflow:auto}.app{grid-template-columns:1fr;grid-template-rows:auto 60vh auto;height:auto}aside{border-left:0;border-top:1px solid var(--line)}header{flex-wrap:wrap;padding:8px 10px;height:auto}}
+@media(max-width:860px){body{overflow:auto}.app{grid-template-rows:auto auto;height:auto}.view.vet{grid-template-columns:1fr;grid-template-rows:60vh auto}aside{border-left:0;border-top:1px solid var(--line)}header{flex-wrap:wrap;padding:8px 10px;height:auto}}
 </style>
 </head>
 <body>
 <div class="app">
 <header>
   <h1>Vetor<small>v{{VERSAO}}</small></h1>
-  <button class="btn" id="bOpen">Abrir imagem</button>
-  <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+  <nav class="tabs" role="tablist">
+    <button id="tabVet" role="tab" class="on">Vetorizar imagem</button><button id="tabEd" role="tab">Editor</button>
+  </nav>
+  <div class="menu">
+    <button class="btn" id="mFile" aria-haspopup="true">Arquivo ▾</button>
+    <div class="dd" id="ddFile" hidden>
+      <button data-a="novo">Novo documento…</button>
+      <button data-a="abrir">Abrir… <kbd>Ctrl+O</kbd></button>
+      <button data-a="salvar">Salvar <kbd>Ctrl+S</kbd></button>
+      <button data-a="salvarComo">Salvar como… <kbd>Ctrl+Shift+S</kbd></button>
+      <hr>
+      <button data-a="refImg">Colocar imagem de referência…</button>
+      <button data-a="expSvg">Exportar SVG (sem dados de edição)</button>
+      <button data-a="expPng">Exportar PNG</button>
+    </div>
+  </div>
+  <span class="doc" id="docName"></span>
   <span class="sp"></span>
-  <button class="btn" id="bCopy" disabled>Copiar SVG</button>
-  <button class="btn pri" id="bSave" disabled>Exportar SVG</button>
+  <span class="hgrp" id="hVet">
+    <button class="btn" id="bOpen">Abrir imagem</button>
+    <button class="btn" id="bCopy" disabled>Copiar SVG</button>
+    <button class="btn" id="bSave" disabled>Exportar SVG</button>
+    <button class="btn pri" id="bToEd" disabled>Editar no editor ›</button>
+  </span>
+  <span class="hgrp" id="hEd" hidden>
+    <button class="btn ic" id="bUndo" title="Desfazer (Ctrl+Z)">↶</button>
+    <button class="btn ic" id="bRedo" title="Refazer (Ctrl+Shift+Z)">↷</button>
+    <button class="btn pri" id="bSaveEd">Salvar</button>
+  </span>
+  <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
 </header>
+<section class="view vet" id="vVet">
 
 <main class="stage" id="stage">
   <div class="layer" id="lA"><div class="content" id="cA"><div class="paper checker" id="pA"></div><img id="img" alt=""></div></div>
@@ -147,10 +175,13 @@ select{width:100%;height:38px;border-radius:8px;border:1px solid var(--line);bac
   <div class="note">O SVG sai com uma camada (grupo) por cor, no tamanho em pixels da imagem original.
     Funciona offline. Vetorização feita com Potrace (GPL-2.0).</div>
 </aside>
+</section>
+<!--EDITOR_HTML-->
 </div>
 <div class="toast" id="toast"></div>
 
 <!--POTRACE-->
+<!--PAPER-->
 <script>
 {
 const VERSAO = "{{VERSAO}}";
@@ -430,7 +461,7 @@ function showVector() {
   const n = st.layers.reduce((a, l) => a + l.nodes, 0), objs = st.layers.reduce((a, l) => a + l.paths.length, 0);
   const kb = (new Blob([buildSVG(true)]).size / 1024).toFixed(0);
   $("stats").textContent = `${st.layers.length} camadas · ${objs} formas · ${n.toLocaleString("pt-BR")} nós · ${kb} KB`;
-  $("bSave").disabled = $("bCopy").disabled = !st.layers.length;
+  $("bSave").disabled = $("bCopy").disabled = $("bToEd").disabled = !st.layers.length;
 }
 
 // ---------- lista de cores ----------
@@ -486,21 +517,14 @@ $("file").onchange = (e) => { openFile(e.target.files[0]); e.target.value = ""; 
 const stage = $("stage");
 stage.addEventListener("dragover", (e) => { e.preventDefault(); stage.classList.add("over"); });
 stage.addEventListener("dragleave", () => stage.classList.remove("over"));
-stage.addEventListener("drop", (e) => { e.preventDefault(); stage.classList.remove("over"); openFile(e.dataTransfer.files[0]); });
+stage.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); stage.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f && window.VE && window.VE.wants(f)) window.VE.openAny(f); else openFile(f); });
 document.addEventListener("dragover", (e) => e.preventDefault());
-document.addEventListener("drop", (e) => { e.preventDefault(); if (e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]); });
-document.addEventListener("paste", (e) => { const it = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/")); if (it) openFile(it.getAsFile()); });
+document.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return; if (window.VE && window.VE.wants(f)) window.VE.openAny(f); else openFile(f); });
+document.addEventListener("paste", (e) => { if (window.VE && window.VE.active()) return; const it = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/")); if (it) openFile(it.getAsFile()); });
 
 // ---------- exportar ----------
-$("bSave").onclick = async () => {
-  const svg = buildSVG(true), filename = st.name + "-vetor.svg";
-  try {
-    const dl = window.claude ? await Promise.race([window.claude.use("downloads"), new Promise((r) => setTimeout(() => r(null), 1500))]) : null;
-    if (dl) { await dl.save({ filename, data: new Blob([svg], { type: "image/svg+xml" }) }); return; }
-  } catch (e) { if (e && e.name !== "AbortError") console.warn(e); return; }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })); a.download = filename; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-};
+$("bSave").onclick = () => window.VE.saveBlob(new Blob([buildSVG(true)], { type: "image/svg+xml" }), st.name + "-vetor.svg");
+$("bToEd").onclick = () => window.VE.importTraced(buildSVG(false), st.w, st.h, $("img").src, st.name);
 $("bCopy").onclick = async () => {
   try { await navigator.clipboard.writeText(buildSVG(true)); toast("SVG copiado. No Affinity: Editar › Colar."); }
   catch { toast("O navegador não deixou copiar. Use Exportar SVG."); }
@@ -588,8 +612,9 @@ stage.addEventListener("pointermove", (e) => {
 stage.addEventListener("pointerup", () => { drag = null; stage.classList.remove("drag"); });
 new ResizeObserver(() => { if (st.img) { if (st.view.zoom === "fit") setZoom("fit"); else apply(); } }).observe(stage);
 apply();
-window.__vetor = { st, run, buildSVG, histogram, kmeans, autoCount };
+window.__vetor = { st, run, buildSVG, histogram, kmeans, autoCount, openFile };
 }
 </script>
+<!--EDITOR_JS-->
 </body>
 </html>

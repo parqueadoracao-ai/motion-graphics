@@ -53,8 +53,10 @@ Versão em uso: 1.6.0 — tema Atlântico, fonte Inter, ícones "traço fino" (e
 
 ### Vetor — imagem para SVG (app HTML, não Remotion)
 
-`vetor/` é um app em HTML que vetoriza logos e desenhos no navegador (Potrace em WebAssembly) e exporta SVG com
-um grupo por cor (camadas no Affinity). Edite `vetor/app.html` e rode `npm run build:vetor` para gerar
+`vetor/` é um app em HTML com duas abas: vetoriza logos e desenhos no navegador (Potrace em WebAssembly, SVG com
+um grupo por cor) e um editor vetorial no estilo do Affinity (Paper.js: caneta, nós, formas, pincéis, texto, borracha,
+faca, camadas, Salvar/Abrir em SVG). Fontes: `vetor/app.html` (vetorização) e `vetor/editor.html|css|js` (editor).
+Rode `npm run build:vetor` para gerar
 `vetor/vetor-vX.Y.Z.html` e `vetor/artefato.html`. Mesma regra de versão do Tempo RN (`vetor/VERSAO` + `vetor/HISTORICO.md`).
 Detalhes em `vetor/README.md`. **Artefato:** https://claude.ai/artifact/8VKDthwXWm835Pqeqe5kW4 (capability `downloads`);
 para atualizar, publique `vetor/artefato.html` nessa mesma URL.
