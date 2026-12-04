@@ -1,0 +1,85 @@
+<style>
+/* ---------- cabeçalho comum ---------- */
+.tabs{display:inline-flex;background:#0f1116;border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
+.tabs button{border:0;background:none;color:var(--sub);padding:0 12px;height:32px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:#2c3342;color:var(--ink)}
+.menu{position:relative}
+.dd{position:absolute;top:44px;left:0;z-index:30;min-width:290px;background:#1c2029;border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 12px 32px #000a}
+.dd button{display:flex;justify-content:space-between;gap:16px;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:6px;cursor:pointer;color:var(--ink)}
+.dd button:hover,.dd button:focus-visible{background:#2a3142;outline:none}
+.dd kbd{font:12px/1 inherit;color:var(--sub)}
+.dd hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
+.doc{color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.hgrp{display:inline-flex;gap:8px;align-items:center}
+.btn.ic{width:38px;padding:0;justify-content:center;font-size:18px}
+
+/* ---------- editor ---------- */
+.view.ed{display:grid;grid-template-columns:52px minmax(0,1fr) 300px;grid-template-rows:46px minmax(0,1fr);min-height:0}
+.tb{grid-row:1/3;display:flex;flex-direction:column;gap:2px;padding:6px 5px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto}
+.tb button{width:42px;height:38px;flex:none;border:0;border-radius:7px;background:none;color:var(--sub);cursor:pointer;display:grid;place-items:center;position:relative}
+.tb button:hover{background:#232835;color:var(--ink)}
+.tb button.on{background:#25324d;color:#fff;box-shadow:inset 0 0 0 1px var(--acc)}
+.tb button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tb button .more{position:absolute;right:3px;bottom:3px;width:0;height:0;border-left:5px solid transparent;border-bottom:5px solid currentColor}
+.tb hr{width:30px;border:0;border-top:1px solid var(--line);margin:4px auto}
+.fly{position:absolute;z-index:40;background:#1c2029;border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;grid-template-columns:repeat(4,46px);gap:4px;box-shadow:0 12px 32px #000a}
+.fly button{width:46px;height:46px;border:0;border-radius:7px;background:none;color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.fly button:hover,.fly button.on{background:#2a3142}
+.fly button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.ctx{display:flex;align-items:center;gap:12px;padding:0 12px;background:#14171d;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;font-size:13px}
+.ctx>*,.ctx label>*{flex:none}
+.ctx .tname{font-weight:600;margin-right:4px}
+.ctx .hint{color:var(--sub)}
+.ctx label{display:inline-flex;align-items:center;gap:6px;color:var(--sub)}
+.ctx input.num,.ctx input[type=number]{width:66px}
+.ctx input[type=range]{width:110px;height:24px}
+.ctx select{width:auto;height:30px}
+.ctx .btn{height:30px;padding:0 10px;font-size:13px}
+.num,.ed input[type=number],.ed input[type=text]{height:30px;border-radius:6px;border:1px solid var(--line);background:#20242d;padding:0 6px;font-size:13px}
+.cvw{position:relative;overflow:hidden;background:#2b2f37;touch-action:none}
+.cvw canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cvw .zinfo{position:absolute;right:10px;bottom:10px;display:flex;gap:4px;align-items:center;background:#1c2028ee;border:1px solid var(--line);border-radius:8px;padding:3px;font-size:12px}
+.cvw .zinfo button{border:0;background:none;color:var(--ink);min-width:30px;height:28px;border-radius:5px;cursor:pointer}
+.cvw .zinfo button:hover{background:#2c3342}
+.cvw .zinfo span{min-width:48px;text-align:center;color:var(--sub)}
+#txtEd{position:absolute;z-index:5;background:#ffffffcc;color:#000;border:1px dashed var(--acc);padding:0;margin:0;resize:none;overflow:hidden;outline:none;white-space:pre;line-height:1.2;min-width:40px}
+.edp{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:10px 12px 24px;grid-row:1/3;grid-column:3}
+.edp details{border-bottom:1px solid var(--line);padding:6px 0 10px}
+.edp summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--sub);padding:6px 0;list-style:none}
+.edp summary::before{content:"▸ ";color:#5b6577}.edp details[open] summary::before{content:"▾ "}
+.prow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.prow>span:first-child{width:84px;color:var(--sub);flex:none}
+.prow input[type=range]{flex:1;height:24px}
+.prow input[type=color]{width:40px;height:30px;border:1px solid var(--line);border-radius:6px;background:none;padding:2px;cursor:pointer}
+.prow .none{font-size:12px;display:inline-flex;gap:4px;align-items:center;color:var(--sub)}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.grid4 label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub)}
+.grid4 input{width:100%}
+.ibtns{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.ibtns button{height:32px;min-width:34px;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:#20242d;color:var(--ink);cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:4px}
+.ibtns button:hover{border-color:#3a4150}
+.ibtns button:disabled{opacity:.4;cursor:default}
+.ibtns svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sw{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.sw button{width:22px;height:22px;border-radius:5px;border:1px solid #0006;cursor:pointer;padding:0}
+.lys{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+.lyr{display:grid;grid-template-columns:26px 26px 1fr auto;align-items:center;gap:4px;padding:3px 6px;border-radius:6px;border:1px solid transparent;font-size:13px;cursor:pointer}
+.lyr:hover{background:#1f2430}
+.lyr.on{border-color:var(--acc);background:#1d2a44}
+.lyr button{border:0;background:none;color:var(--sub);cursor:pointer;height:26px;border-radius:4px;font-size:14px}
+.lyr button.off{opacity:.35}
+.lyr .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lyr small{color:var(--sub)}
+.lyr input{width:100%;height:24px}
+.brushes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.brushes button{height:52px;border:1px solid var(--line);border-radius:7px;background:#20242d;color:var(--ink);cursor:pointer;font-size:11px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.brushes button.on{border-color:var(--acc);background:#1d2a44}
+.brushes canvas{width:76px;height:24px}
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:50}
+.modal .box{background:#1c2029;border:1px solid var(--line);border-radius:12px;padding:18px 20px;width:min(420px,92vw)}
+.modal h3{margin:0 0 10px;font-size:17px}
+.modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.modal .pres{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.modal .pres button{height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:#20242d;color:var(--ink);cursor:pointer;font-size:12px}
+@media(max-width:860px){.view.ed{grid-template-columns:48px minmax(0,1fr);grid-template-rows:46px 70vh auto}.edp{grid-column:1/-1;grid-row:3;border-left:0;border-top:1px solid var(--line)}.tb{grid-row:1/3}}
+</style>
