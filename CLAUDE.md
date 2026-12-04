@@ -51,6 +51,14 @@ previsão só funciona no app instalado (via `curl`, com "acesso total") ou no H
    merge, para que as próximas conversas já partam da versão atual.
 Versão em uso: 1.6.0 — tema Atlântico, fonte Inter, ícones "traço fino" (em `variantes.json`, entrada `""`). A fonte Sora fica reservada para o segundo projeto/tema.
 
+### Vetor — imagem para SVG (app HTML, não Remotion)
+
+`vetor/` é um app em HTML que vetoriza logos e desenhos no navegador (Potrace em WebAssembly) e exporta SVG com
+um grupo por cor (camadas no Affinity). Edite `vetor/app.html` e rode `npm run build:vetor` para gerar
+`vetor/vetor-vX.Y.Z.html` e `vetor/artefato.html`. Mesma regra de versão do Tempo RN (`vetor/VERSAO` + `vetor/HISTORICO.md`).
+Detalhes em `vetor/README.md`. **Artefato:** https://claude.ai/artifact/8VKDthwXWm835Pqeqe5kW4 (capability `downloads`);
+para atualizar, publique `vetor/artefato.html` nessa mesma URL.
+
 ## Padrões
 
 - **Formato:** 1920×1080, 30 fps, H.264 + AAC, salvo em `out/` (pasta ignorada pelo Git).
