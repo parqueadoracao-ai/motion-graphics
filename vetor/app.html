@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vetor — imagem para SVG</title>
+<style>
+/* VOICE: ferramenta de bancada, calma e precisa, para quem desenha.
+   IDEA: mesa de luz: o original embaixo, o vetor por cima, uma régua que separa os dois.
+   PICTURE: o próprio palco de comparação, ocupando a tela.
+   COLOUR and TYPE: grafite escuro, papel branco no palco, acento azul #4F8CFF; fonte do sistema.
+   LAYOUT: palco à esquerda, painel de controles à direita; empilha abaixo de 860px. */
+:root{color-scheme:dark;--bg:#111318;--panel:#181b22;--line:#2a2f3a;--ink:#F5F7FA;--sub:#AEB8C8;--acc:#4F8CFF;--ok:#2FD3A5;--warn:#FFC24B;--bad:#FF5C7A}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:56px minmax(0,1fr);height:100vh}
+header{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:17px;margin:0 8px 0 0;font-weight:700;white-space:nowrap}
+header h1 small{color:var(--sub);font-weight:500;font-size:12px;margin-left:6px}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#20242d;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:#3a4150}.btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.stage{position:relative;overflow:hidden;background:#0b0d11;cursor:grab;touch-action:none}
+.stage.drag{cursor:grabbing}
+.layer{position:absolute;inset:0;pointer-events:none}
+.content{position:absolute;left:0;top:0;transform-origin:0 0}
+.content img,.content svg{display:block;position:absolute;left:0;top:0}
+.paper{position:absolute;left:0;top:0;background:#fff}
+.paper.checker{background:#fff conic-gradient(#e9ecf1 25%,#fff 0 50%,#e9ecf1 0 75%,#fff 0) 0 0/16px 16px}
+.divider{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--acc);pointer-events:none}
+.divider span{position:absolute;top:50%;left:-17px;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:#fff;font-size:14px;pointer-events:auto;cursor:ew-resize;box-shadow:0 2px 8px #0008}
+.tag{position:absolute;top:10px;padding:3px 8px;border-radius:5px;background:#000a;font-size:12px;color:#fff;pointer-events:none}
+.tools{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;background:#1c2028ee;border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{border:0;background:none;padding:6px 10px;border-radius:6px;cursor:pointer;color:var(--sub);font-size:13px;min-height:32px}
+.seg button.on{background:#2c3342;color:var(--ink)}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--sub)}
+.empty .box{border:2px dashed #3a4150;border-radius:16px;padding:40px 32px;max-width:520px;background:#12151b}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:8px}
+.stage.over .empty .box{border-color:var(--acc)}
+.busy{position:absolute;right:10px;top:10px;padding:6px 10px;border-radius:6px;background:#000c;font-size:13px;display:none}
+.busy.on{display:block}
+aside{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:14px 16px 24px}
+aside h2{font-size:13px;color:var(--sub);font-weight:600;margin:18px 0 8px}
+aside h2:first-child{margin-top:0}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.presets button{min-height:44px;font-size:13px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:#20242d;cursor:pointer;line-height:1.2}
+.presets button.on{border-color:var(--acc);background:#1d2a44}
+.row{margin:10px 0}
+.row label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:2px}
+.row label output{color:var(--sub);font-variant-numeric:tabular-nums}
+.row .hint{font-size:12px;color:var(--sub);display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+select{width:100%;height:38px;border-radius:8px;border:1px solid var(--line);background:#20242d;padding:0 8px}
+.layers{display:flex;flex-direction:column;gap:6px}
+.ly{display:grid;grid-template-columns:auto 34px 1fr auto;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#1c2028}
+.ly.off{opacity:.5}
+.ly input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.ly input[type=color]{width:34px;height:28px;border:0;padding:0;background:none;cursor:pointer}
+.ly .nm{font-size:13px;line-height:1.25}
+.ly .nm small{display:block;color:var(--sub);font-size:12px}
+.ly .badge{font-size:11px;color:var(--warn);border:1px solid #5a4a20;border-radius:4px;padding:1px 5px}
+.stats{font-size:12px;color:var(--sub);margin-top:8px}
+.note{font-size:12px;color:var(--sub);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#222a38;border:1px solid var(--line);padding:10px 16px;border-radius:8px;display:none;z-index:5}
+.toast.on{display:block}
+@media(max-width:860px){body{overflow:auto}.app{grid-template-columns:1fr;grid-template-rows:auto 60vh auto;height:auto}aside{border-left:0;border-top:1px solid var(--line)}header{flex-wrap:wrap;padding:8px 10px;height:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>Vetor<small>v{{VERSAO}}</small></h1>
+  <button class="btn" id="bOpen">Abrir imagem</button>
+  <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+  <span class="sp"></span>
+  <button class="btn" id="bCopy" disabled>Copiar SVG</button>
+  <button class="btn pri" id="bSave" disabled>Exportar SVG</button>
+</header>
+
+<main class="stage" id="stage">
+  <div class="layer" id="lA"><div class="content" id="cA"><div class="paper checker" id="pA"></div><img id="img" alt=""></div></div>
+  <div class="layer" id="lB"><div class="content" id="cB"><div class="paper checker" id="pB"></div><div id="vec"></div></div></div>
+  <span class="tag" id="tagA" style="left:10px">Original</span>
+  <span class="tag" id="tagB" style="right:10px">Vetor</span>
+  <div class="divider" id="div"><span title="Arraste para comparar">⇔</span></div>
+  <div class="busy" id="busy"></div>
+  <div class="tools" id="tools" hidden>
+    <div class="seg" id="mode">
+      <button data-m="cmp" class="on">Comparar</button><button data-m="orig">Original</button><button data-m="vec">Vetor</button><button data-m="out">Contornos</button>
+    </div>
+    <div class="seg" id="zoom">
+      <button data-z="fit" class="on">Ajustar</button><button data-z="1">100%</button><button data-z="2">200%</button><button data-z="4">400%</button>
+    </div>
+  </div>
+  <div class="empty" id="empty"><div class="box">
+    <b>Solte aqui um logo ou desenho</b>
+    PNG, JPG ou WebP. Também dá para colar (Ctrl+V) ou clicar em <u>Abrir imagem</u>.<br><br>
+    <button class="btn pri" id="bOpen2">Abrir imagem</button>
+  </div></div>
+</main>
+
+<aside>
+  <h2>Tipo de imagem</h2>
+  <div class="presets" id="presets">
+    <button data-p="logo" class="on">Logo<br><small>poucas cores</small></button>
+    <button data-p="traco">Desenho<br><small>em traço</small></button>
+    <button data-p="geo">Formas<br><small>cantos vivos</small></button>
+  </div>
+
+  <h2>Cores</h2>
+  <label class="chk"><input type="checkbox" id="auto" checked> Detectar o número de cores sozinho</label>
+  <div class="row"><label for="nCol">Número de cores <output id="oCol">–</output></label>
+    <input type="range" id="nCol" min="2" max="16" value="4"><div class="hint"><span>inclui o fundo</span></div></div>
+  <div class="layers" id="layers"></div>
+  <div class="stats" id="stats"></div>
+
+  <h2>Traçado</h2>
+  <div class="row"><label for="smooth">Suavidade das curvas <output id="oSmooth"></output></label>
+    <input type="range" id="smooth" min="0" max="133" value="100"><div class="hint"><span>cantos vivos</span><span>curvas suaves</span></div></div>
+  <div class="row"><label for="simp">Simplificar (menos nós) <output id="oSimp"></output></label>
+    <input type="range" id="simp" min="0" max="100" value="20"><div class="hint"><span>fiel</span><span>poucos nós</span></div></div>
+  <div class="row"><label for="speck">Remover sujeirinhas <output id="oSpeck"></output></label>
+    <input type="range" id="speck" min="0" max="60" value="4"><div class="hint"><span>nada</span><span>manchas maiores</span></div></div>
+
+  <h2>Camadas</h2>
+  <select id="stack">
+    <option value="stack">Empilhadas, sem frestas (recomendado)</option>
+    <option value="cut">Recortadas, cada cor só na sua área</option>
+  </select>
+  <label class="chk"><input type="checkbox" id="oneShape"> Cada cor como uma forma única</label>
+
+  <h2>Resolução de trabalho</h2>
+  <select id="res">
+    <option value="1400">Rápida</option>
+    <option value="2400" selected>Normal</option>
+    <option value="3600">Alta (detalhes finos, mais lenta)</option>
+  </select>
+
+  <div class="note">O SVG sai com uma camada (grupo) por cor, no tamanho em pixels da imagem original.
+    Funciona offline. Vetorização feita com Potrace (GPL-2.0).</div>
+</aside>
+</div>
+<div class="toast" id="toast"></div>
+
+<!--POTRACE-->
+<script>
+{
+const VERSAO = "{{VERSAO}}";
+const $ = (id) => document.getElementById(id);
+const st = {
+  img: null, name: "imagem", w: 0, h: 0,
+  work: null,       // {W,H,s,data}
+  colors: null,     // [{lab,rgb,hex,area,bg,keep}]
+  labels: null,
+  layers: [],       // [{color, paths:[d], nodes}]
+  view: { mode: "cmp", zoom: "fit", k: 1, x: 0, y: 0, split: 0.5 },
+  runId: 0,
+};
+const PRESETS = {
+  logo:  { auto: true, smooth: 100, simp: 20, speck: 4,  res: "2400" },
+  traco: { auto: false, n: 2, smooth: 100, simp: 20, speck: 6, res: "3600" },
+  geo:   { auto: true, smooth: 45,  simp: 10, speck: 4,  res: "2400" },
+};
+
+// ---------- utilidades ----------
+const toast = (t) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 3200); };
+const busy = (t) => { const e = $("busy"); e.textContent = t || ""; e.classList.toggle("on", !!t); };
+const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+const hex2 = (v) => v.toString(16).padStart(2, "0");
+const toHex = (c) => ("#" + hex2(c[0]) + hex2(c[1]) + hex2(c[2])).toUpperCase();
+const fromHex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+
+// RGB -> Lab (D65)
+function rgb2lab(r, g, b) {
+  const f = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const R = f(r), G = f(g), B = f(b);
+  let x = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047, y = R * 0.2126 + G * 0.7152 + B * 0.0722, z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+  const h = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  x = h(x); y = h(y); z = h(z);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+// cache Lab por cor com 6 bits por canal
+const LABC = new Float32Array(64 * 64 * 64 * 3), LABOK = new Uint8Array(64 * 64 * 64);
+function labOf(r, g, b) {
+  const k = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2);
+  if (!LABOK[k]) { const l = rgb2lab((r & 252) + 2, (g & 252) + 2, (b & 252) + 2); LABC[k * 3] = l[0]; LABC[k * 3 + 1] = l[1]; LABC[k * 3 + 2] = l[2]; LABOK[k] = 1; }
+  return k * 3;
+}
+const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+
+// ---------- 1. imagem de trabalho ----------
+function makeWork() {
+  const T = +$("res").value, s = Math.min(8, T / Math.max(st.w, st.h));
+  const W = Math.max(1, Math.round(st.w * s)), H = Math.max(1, Math.round(st.h * s));
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.drawImage(st.img, 0, 0, W, H);
+  st.work = { W, H, s: W / st.w, data: g.getImageData(0, 0, W, H).data };
+  // amostra no tamanho original (no máximo 1200 px): é nela que se vê o que é cor chapada e o que é serrilhado
+  const k = Math.min(1, 1200 / Math.max(st.w, st.h)), sw = Math.max(1, Math.round(st.w * k)), sh = Math.max(1, Math.round(st.h * k));
+  const c2 = document.createElement("canvas"); c2.width = sw; c2.height = sh;
+  const g2 = c2.getContext("2d", { willReadFrequently: true }); g2.imageSmoothingQuality = "high"; g2.drawImage(st.img, 0, 0, sw, sh);
+  st.sample = { W: sw, H: sh, data: g2.getImageData(0, 0, sw, sh).data };
+}
+
+// ---------- 2. detectar cores ----------
+// Usa só pixels "chapados" (vizinhos parecidos), para que o serrilhado das bordas não vire cor nova.
+function histogram() {
+  const { W, H, data } = st.sample, bins = new Map();
+  const step = 1;
+  let flatN = 0;
+  const add = (i) => {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+    let e = bins.get(key); if (!e) bins.set(key, (e = [0, 0, 0, 0]));
+    e[0] += r; e[1] += g; e[2] += b; e[3]++;
+  };
+  // Pixel de serrilhado = fica "no meio do caminho" entre dois vizinhos opostos bem diferentes.
+  // Esses ficam de fora; o resto (áreas chapadas e o miolo de traços finos) define as cores.
+  const dist = (i, j) => Math.abs(data[i] - data[j]) + Math.abs(data[i + 1] - data[j + 1]) + Math.abs(data[i + 2] - data[j + 2]);
+  const dirs = [[1, 0], [0, 1], [1, 1], [1, -1]];
+  for (let pass = 0; pass < 2 && flatN < 500; pass++) {
+    bins.clear(); flatN = 0;
+    for (let y = 2; y < H - 2; y += step) for (let x = 2; x < W - 2; x += step) {
+      const i = (y * W + x) * 4; if (data[i + 3] < 128) continue;
+      if (pass === 0) {
+        let mid = false;
+        for (const [dx, dy] of dirs) for (let o = 1; o <= 2 && !mid; o++) {
+          const a = ((y - dy * o) * W + x - dx * o) * 4, b = ((y + dy * o) * W + x + dx * o) * 4;
+          if (data[a + 3] < 128 || data[b + 3] < 128) { mid = true; break; }
+          const ab = dist(a, b); if (ab < 48) continue;
+          const ap = dist(a, i), pb = dist(i, b);
+          if (Math.abs(ap + pb - ab) < 0.25 * ab + 12 && Math.min(ap, pb) > 0.15 * ab) mid = true;
+        }
+        if (mid) continue;
+      }
+      add(i); flatN++;
+    }
+  }
+  return [...bins.values()].map((e) => { const rgb = [e[0] / e[3], e[1] / e[3], e[2] / e[3]]; return { rgb, lab: rgb2lab(...rgb), n: e[3] }; });
+}
+function kmeans(pts, k) {
+  k = Math.min(k, pts.length);
+  const total = pts.reduce((a, p) => a + p.n, 0);
+  // semente determinística: começa pela cor mais comum e depois pega sempre a cor que mais
+  // "falta" (distância² × quantidade), para que tinta pouca mas bem diferente vire cor própria
+  const C = [pts.reduce((a, p) => (p.n > a.n ? p : a)).lab.slice()];
+  const dist = pts.map((p) => d2(p.lab, C[0]));
+  while (C.length < k) {
+    let bi = -1, bv = 0;
+    for (let i = 0; i < pts.length; i++) { const v = dist[i] * pts[i].n; if (v > bv) { bv = v; bi = i; } }
+    if (bi < 0) break;
+    C.push(pts[bi].lab.slice());
+    for (let j = 0; j < pts.length; j++) dist[j] = Math.min(dist[j], d2(pts[j].lab, C[C.length - 1]));
+  }
+  let as = new Int32Array(pts.length);
+  for (let it = 0; it < 20; it++) {
+    const acc = C.map(() => [0, 0, 0, 0]);
+    pts.forEach((p, i) => { let b = 0, bd = Infinity; C.forEach((c, j) => { const d = d2(p.lab, c); if (d < bd) { bd = d; b = j; } }); as[i] = b; const a = acc[b]; a[0] += p.lab[0] * p.n; a[1] += p.lab[1] * p.n; a[2] += p.lab[2] * p.n; a[3] += p.n; });
+    acc.forEach((a, j) => { if (a[3]) C[j] = [a[0] / a[3], a[1] / a[3], a[2] / a[3]]; });
+  }
+  // cor final = média RGB dos pixels do grupo
+  const out = C.map(() => ({ s: [0, 0, 0], n: 0 }));
+  pts.forEach((p, i) => { const o = out[as[i]]; o.s[0] += p.rgb[0] * p.n; o.s[1] += p.rgb[1] * p.n; o.s[2] += p.rgb[2] * p.n; o.n += p.n; });
+  return out.filter((o) => o.n > 0).map((o) => { const rgb = o.s.map((v) => Math.round(v / o.n)); return { rgb, lab: rgb2lab(...rgb), share: o.n / total }; });
+}
+// número de cores automático: começa com muitas e junta as parecidas
+function autoCount(pts) {
+  let C = kmeans(pts, 16);
+  C = C.filter((c) => c.share > 0.002);
+  for (;;) {
+    let bi = -1, bj = -1, bd = Infinity;
+    for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) { const d = Math.sqrt(d2(C[i].lab, C[j].lab)); if (d < bd) { bd = d; bi = i; bj = j; } }
+    if (bi < 0 || bd > 18) break;
+    const a = C[bi], b = C[bj], n = a.share + b.share;
+    const lab = a.lab.map((v, t) => (v * a.share + b.lab[t] * b.share) / n);
+    C[bi] = { lab, share: n }; C.splice(bj, 1);
+  }
+  return Math.max(2, Math.min(16, C.length));
+}
+function detectColors() {
+  const pts = histogram();
+  if ($("auto").checked) { $("nCol").value = autoCount(pts); }
+  $("oCol").textContent = $("nCol").value;
+  const C = kmeans(pts, +$("nCol").value);
+  st.colors = C.map((c) => ({ rgb: c.rgb, lab: c.lab, hex: toHex(c.rgb), area: 0, bg: false, keep: true }));
+  label();
+}
+
+// ---------- 3. separar a imagem por cor ----------
+function label() {
+  const { W, H, data } = st.work, C = st.colors, n = W * H;
+  const L = new Uint8Array(n), area = new Float64Array(C.length), border = new Float64Array(C.length);
+  const labs = C.map((c) => c.lab);
+  let borderN = 0;
+  for (let p = 0, i = 0; p < n; p++, i += 4) {
+    if (data[i + 3] < 128) { L[p] = 255; continue; }
+    const o = labOf(data[i], data[i + 1], data[i + 2]);
+    const l0 = LABC[o], l1 = LABC[o + 1], l2 = LABC[o + 2];
+    let b = 0, bd = Infinity;
+    for (let j = 0; j < labs.length; j++) { const c = labs[j], d = (l0 - c[0]) ** 2 + (l1 - c[1]) ** 2 + (l2 - c[2]) ** 2; if (d < bd) { bd = d; b = j; } }
+    L[p] = b; area[b]++;
+    const x = p % W, y = (p / W) | 0;
+    if (x === 0 || y === 0 || x === W - 1 || y === H - 1) { border[b]++; borderN++; }
+  }
+  // fundo = a cor que domina a borda da imagem (se dominar mesmo)
+  let bgi = -1, bmax = 0; border.forEach((v, j) => { if (v > bmax) { bmax = v; bgi = j; } });
+  const perim = 2 * (W + H);
+  C.forEach((c, j) => { c.area = area[j] / n; c.bg = j === bgi && bmax > 0.4 * perim && bmax > 0.5 * borderN; c.keep = !c.bg; });
+  // ordem de empilhamento: fundo embaixo, depois da maior área para a menor
+  const order = C.map((c, j) => j).sort((a, b) => (C[b].bg - C[a].bg) || (C[b].area - C[a].area));
+  const remap = new Uint8Array(256).fill(255); order.forEach((j, k) => (remap[j] = k));
+  st.colors = order.map((j) => C[j]);
+  for (let p = 0; p < n; p++) L[p] = remap[L[p]];
+  st.labels = L;
+}
+
+// ---------- 4. vetorizar cada cor ----------
+async function trace(runId) {
+  const { W, H, s } = st.work, L = st.labels, C = st.colors, n = W * H;
+  const stacked = $("stack").value === "stack";
+  const alphamax = +$("smooth").value / 100, opttolerance = (0.1 + (+$("simp").value / 100) * 1.4) * Math.max(1, st.work.s);
+  const turdsize = Math.round(+$("speck").value * s * s);
+  const R = stacked ? Math.max(2, Math.round(s)) : 0;
+  const keep = C.map((c) => c.keep);
+  const layers = [];
+  const img = new ImageData(W, H);
+  const buf = new Uint8Array(n), tmp = new Uint8Array(n);
+  for (let j = 0; j < C.length; j++) {
+    if (!keep[j]) continue;
+    if (runId !== st.runId) return;
+    busy(`Vetorizando cor ${layers.length + 1} de ${keep.filter(Boolean).length}…`);
+    await frame();
+    for (let p = 0; p < n; p++) buf[p] = L[p] === j ? 1 : 0;
+    // sem frestas: a camada de baixo avança por baixo das cores que ficam por cima dela
+    for (let r = 0; r < R; r++) {
+      tmp.set(buf);
+      for (let y = 0; y < H; y++) for (let x = 0, p = y * W; x < W; x++, p++) {
+        if (tmp[p]) continue;
+        const lp = L[p]; if (lp === 255 || lp <= j || !keep[lp]) continue;
+        if ((x > 0 && tmp[p - 1]) || (x < W - 1 && tmp[p + 1]) || (y > 0 && tmp[p - W]) || (y < H - 1 && tmp[p + W])) buf[p] = 1;
+      }
+    }
+    // alisa a borda (desfoque + corte no meio): tira o "degrau" de cada pixel da imagem original,
+    // que senão vira um monte de nós pequenos
+    const B = Math.round(st.work.s * 1.0 * Math.min(1, alphamax));
+    const soft = B > 0 ? blur(buf, W, H, B) : null;
+    const d = img.data;
+    for (let p = 0, i = 0; p < n; p++, i += 4) { const v = (soft ? soft[p] >= 128 : buf[p]) ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+    const svg = await potrace(img, { extractcolors: false, turdsize, turnpolicy: 4, alphamax, opticurve: 1, opttolerance });
+    if (runId !== st.runId) return;
+    const paths = parsePotrace(svg, H, s);
+    layers.push({ color: C[j], paths, nodes: paths.reduce((a, q) => a + q.nodes, 0) });
+  }
+  st.layers = layers;
+}
+// desfoque de caixa (2 passadas, separável) de uma máscara 0/1 → 0..255
+function blur(mask, W, H, r) {
+  let a = new Float32Array(W * H), b = new Float32Array(W * H);
+  for (let p = 0; p < W * H; p++) a[p] = mask[p] * 255;
+  const win = 2 * r + 1;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < H; y++) {
+      const o = y * W; let sum = 0;
+      for (let x = -r; x <= r; x++) sum += a[o + Math.min(W - 1, Math.max(0, x))];
+      for (let x = 0; x < W; x++) { b[o + x] = sum / win; sum += a[o + Math.min(W - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; }
+    }
+    for (let x = 0; x < W; x++) {
+      let sum = 0;
+      for (let y = -r; y <= r; y++) sum += b[Math.min(H - 1, Math.max(0, y)) * W + x];
+      for (let y = 0; y < H; y++) { a[y * W + x] = sum / win; sum += b[Math.min(H - 1, y + r + 1) * W + x] - b[Math.max(0, y - r) * W + x]; }
+    }
+  }
+  return a;
+}
+// O Potrace devolve coordenadas relativas em décimos de pixel com o eixo Y invertido:
+// convertemos para comandos absolutos no tamanho da imagem original.
+function parsePotrace(svg, H, s) {
+  const out = [], re = /<path d="([^"]+)"/g; let m;
+  const k = 0.1 / s, X = (x) => +(x * k).toFixed(2), Y = (y) => +((H - y * 0.1) / s).toFixed(2);
+  while ((m = re.exec(svg))) {
+    const tok = m[1].match(/[MmLlCcZz]|-?\d*\.?\d+(?:e-?\d+)?/g);
+    let cmd = "", cx = 0, cy = 0, sx = 0, sy = 0, i = 0, d = "", nodes = 0;
+    const num = () => +tok[i++];
+    while (i < tok.length) {
+      if (/[A-Za-z]/.test(tok[i])) cmd = tok[i++];
+      if (cmd === "z" || cmd === "Z") { d += "Z"; cx = sx; cy = sy; cmd = ""; continue; }
+      if (cmd === "M" || cmd === "m") {
+        const x = num(), y = num(); cx = cmd === "m" ? cx + x : x; cy = cmd === "m" ? cy + y : y; sx = cx; sy = cy;
+        d += "M" + X(cx) + " " + Y(cy); nodes++; cmd = cmd === "m" ? "l" : "L"; continue;
+      }
+      if (cmd === "l" || cmd === "L") { const x = num(), y = num(); cx = cmd === "l" ? cx + x : x; cy = cmd === "l" ? cy + y : y; d += "L" + X(cx) + " " + Y(cy); nodes++; continue; }
+      if (cmd === "c" || cmd === "C") {
+        const a = [num(), num(), num(), num(), num(), num()];
+        const r = cmd === "c"; const p = [0, 2, 4].map((t) => [r ? cx + a[t] : a[t], r ? cy + a[t + 1] : a[t + 1]]);
+        d += "C" + p.map((q) => X(q[0]) + " " + Y(q[1])).join(" "); cx = p[2][0]; cy = p[2][1]; nodes++; continue;
+      }
+      i++; // token inesperado
+    }
+    out.push({ d, nodes });
+  }
+  return out;
+}
+
+// ---------- SVG ----------
+function buildSVG(forExport) {
+  const W = st.w, H = st.h, one = $("oneShape").checked;
+  let body = "";
+  st.layers.forEach((l, i) => {
+    const hex = l.color.hex, id = `Cor-${i + 1}-${hex.slice(1)}${l.color.bg ? "-fundo" : ""}`;
+    body += `<g id="${id}">` + (one ? `<path fill="${hex}" d="${l.paths.map((p) => p.d).join("")}"/>` : l.paths.map((p) => `<path fill="${hex}" d="${p.d}"/>`).join("")) + "</g>\n";
+  });
+  const head = forExport ? `<?xml version="1.0" encoding="UTF-8"?>\n<!-- Gerado pelo Vetor v${VERSAO} -->\n` : "";
+  return `${head}<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">\n${body}</svg>\n`;
+}
+function showVector() {
+  const out = st.view.mode === "out";
+  let svg = buildSVG(false);
+  if (out) svg = svg.replace(/fill="#[0-9A-F]{6}"/g, 'fill="none" stroke="#FF2F6D" stroke-width="1" vector-effect="non-scaling-stroke"');
+  $("vec").innerHTML = svg;
+  const n = st.layers.reduce((a, l) => a + l.nodes, 0), objs = st.layers.reduce((a, l) => a + l.paths.length, 0);
+  const kb = (new Blob([buildSVG(true)]).size / 1024).toFixed(0);
+  $("stats").textContent = `${st.layers.length} camadas · ${objs} formas · ${n.toLocaleString("pt-BR")} nós · ${kb} KB`;
+  $("bSave").disabled = $("bCopy").disabled = !st.layers.length;
+}
+
+// ---------- lista de cores ----------
+function renderLayers() {
+  const box = $("layers"); box.innerHTML = "";
+  st.colors.forEach((c, j) => {
+    const el = document.createElement("div"); el.className = "ly" + (c.keep ? "" : " off");
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = c.keep; cb.title = "Exportar esta cor";
+    const col = document.createElement("input"); col.type = "color"; col.value = c.hex.toLowerCase(); col.title = "Trocar a cor";
+    const nm = document.createElement("div"); nm.className = "nm";
+    nm.textContent = `Cor ${j + 1} · ${c.hex}`;
+    const sm = document.createElement("small"); sm.textContent = `${(c.area * 100).toFixed(c.area < 0.01 ? 2 : 1).replace(".", ",")}% da imagem`; nm.appendChild(sm);
+    el.append(cb, col, nm);
+    if (c.bg) { const b = document.createElement("span"); b.className = "badge"; b.textContent = "fundo"; el.appendChild(b); }
+    cb.onchange = () => { c.keep = cb.checked; el.classList.toggle("off", !c.keep); run("trace"); };
+    col.oninput = () => { c.hex = col.value.toUpperCase(); nm.firstChild.textContent = `Cor ${j + 1} · ${c.hex}`; showVector(); };
+    box.appendChild(el);
+  });
+}
+
+// ---------- processamento com etapas ----------
+async function run(from) {
+  if (!st.img) return;
+  const id = ++st.runId;
+  busy("Processando…"); await frame();
+  if (id !== st.runId) return;
+  try {
+    if (from === "work") makeWork();
+    if (from === "work" || from === "colors") { detectColors(); renderLayers(); }
+    await trace(id);
+    if (id !== st.runId) return;
+    showVector(); busy(""); st.done = (st.done || 0) + 1;
+  } catch (e) { console.error(e); busy(""); toast("Não deu para vetorizar: " + e.message); }
+}
+let deb; const later = (from, ms = 250) => { clearTimeout(deb); deb = setTimeout(() => run(from), ms); };
+
+// ---------- abrir imagem ----------
+async function openFile(f) {
+  if (!f || !/^image\//.test(f.type)) { toast("Esse arquivo não é uma imagem."); return; }
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    st.img = im; st.w = im.naturalWidth; st.h = im.naturalHeight; st.name = (f.name || "imagem").replace(/\.[^.]+$/, "") || "imagem";
+    $("img").src = url; $("img").width = st.w; $("img").height = st.h;
+    for (const p of [$("pA"), $("pB")]) { p.style.width = st.w + "px"; p.style.height = st.h + "px"; }
+    $("empty").hidden = true; $("tools").hidden = false;
+    setZoom("fit"); run("work");
+  };
+  im.onerror = () => toast("Não consegui abrir essa imagem.");
+  im.src = url;
+}
+$("bOpen").onclick = $("bOpen2").onclick = () => $("file").click();
+$("file").onchange = (e) => { openFile(e.target.files[0]); e.target.value = ""; };
+const stage = $("stage");
+stage.addEventListener("dragover", (e) => { e.preventDefault(); stage.classList.add("over"); });
+stage.addEventListener("dragleave", () => stage.classList.remove("over"));
+stage.addEventListener("drop", (e) => { e.preventDefault(); stage.classList.remove("over"); openFile(e.dataTransfer.files[0]); });
+document.addEventListener("dragover", (e) => e.preventDefault());
+document.addEventListener("drop", (e) => { e.preventDefault(); if (e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]); });
+document.addEventListener("paste", (e) => { const it = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/")); if (it) openFile(it.getAsFile()); });
+
+// ---------- exportar ----------
+$("bSave").onclick = async () => {
+  const svg = buildSVG(true), filename = st.name + "-vetor.svg";
+  try {
+    const dl = window.claude ? await Promise.race([window.claude.use("downloads"), new Promise((r) => setTimeout(() => r(null), 1500))]) : null;
+    if (dl) { await dl.save({ filename, data: new Blob([svg], { type: "image/svg+xml" }) }); return; }
+  } catch (e) { if (e && e.name !== "AbortError") console.warn(e); return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })); a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+$("bCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText(buildSVG(true)); toast("SVG copiado. No Affinity: Editar › Colar."); }
+  catch { toast("O navegador não deixou copiar. Use Exportar SVG."); }
+};
+
+// ---------- controles ----------
+function setOut(id, v) { $(id).textContent = v; }
+function syncOutputs() {
+  setOut("oSmooth", (+$("smooth").value / 100).toFixed(2).replace(".", ","));
+  setOut("oSimp", $("simp").value + "%");
+  setOut("oSpeck", $("speck").value === "0" ? "desligado" : $("speck").value + " px²");
+  setOut("oCol", $("nCol").value);
+}
+["smooth", "simp", "speck"].forEach((id) => $(id).addEventListener("input", () => { syncOutputs(); later("trace"); }));
+$("nCol").addEventListener("input", () => { $("auto").checked = false; syncOutputs(); later("colors"); });
+$("auto").onchange = () => run("colors");
+$("stack").onchange = () => run("trace");
+$("oneShape").onchange = () => showVector();
+$("res").onchange = () => run("work");
+document.querySelectorAll("#presets button").forEach((b) => (b.onclick = () => {
+  document.querySelectorAll("#presets button").forEach((x) => x.classList.toggle("on", x === b));
+  const p = PRESETS[b.dataset.p];
+  $("auto").checked = p.auto; if (p.n) $("nCol").value = p.n;
+  $("smooth").value = p.smooth; $("simp").value = p.simp; $("speck").value = p.speck;
+  const resChanged = $("res").value !== p.res; $("res").value = p.res;
+  syncOutputs(); run(resChanged ? "work" : "colors");
+}));
+syncOutputs();
+
+// ---------- palco: zoom, arrastar, comparar ----------
+function apply() {
+  const v = st.view, r = stage.getBoundingClientRect();
+  const t = `translate(${v.x}px,${v.y}px) scale(${v.k})`;
+  $("cA").style.transform = $("cB").style.transform = t;
+  const X = v.split * r.width;
+  const m = v.mode;
+  $("lA").style.display = m === "vec" ? "none" : "";
+  $("lB").style.display = m === "orig" ? "none" : "";
+  $("lB").style.clipPath = m === "cmp" ? `inset(0 0 0 ${X}px)` : "none";
+  $("lB").style.opacity = m === "out" ? 1 : "";
+  $("pB").style.display = m === "out" ? "none" : "";
+  $("div").style.display = m === "cmp" ? "" : "none"; $("div").style.left = X + "px";
+  $("tagA").style.display = m === "cmp" || m === "orig" || m === "out" ? "" : "none";
+  $("tagA").textContent = m === "out" ? "Original + contornos" : "Original";
+  $("tagB").style.display = m === "cmp" || m === "vec" ? "" : "none";
+  $("img").style.imageRendering = v.k >= 2 ? "pixelated" : "auto";
+}
+function setZoom(z) {
+  const v = st.view, r = stage.getBoundingClientRect();
+  document.querySelectorAll("#zoom button").forEach((b) => b.classList.toggle("on", b.dataset.z === String(z)));
+  v.zoom = z;
+  if (z === "fit") v.k = Math.min((r.width - 40) / st.w, (r.height - 70) / st.h, 4);
+  else v.k = +z;
+  v.x = (r.width - st.w * v.k) / 2; v.y = (r.height - 30 - st.h * v.k) / 2;
+  apply();
+}
+document.querySelectorAll("#zoom button").forEach((b) => (b.onclick = () => setZoom(b.dataset.z === "fit" ? "fit" : +b.dataset.z)));
+document.querySelectorAll("#mode button").forEach((b) => (b.onclick = () => {
+  document.querySelectorAll("#mode button").forEach((x) => x.classList.toggle("on", x === b));
+  const was = st.view.mode; st.view.mode = b.dataset.m; apply();
+  if ((was === "out") !== (st.view.mode === "out") && st.layers.length) showVector();
+}));
+stage.addEventListener("wheel", (e) => {
+  if (!st.img) return; e.preventDefault();
+  const v = st.view, r = stage.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const k2 = Math.min(32, Math.max(0.05, v.k * Math.exp(-e.deltaY * 0.0015)));
+  v.x = mx - ((mx - v.x) * k2) / v.k; v.y = my - ((my - v.y) * k2) / v.k; v.k = k2;
+  document.querySelectorAll("#zoom button").forEach((b) => b.classList.remove("on"));
+  apply();
+}, { passive: false });
+let drag = null;
+stage.addEventListener("pointerdown", (e) => {
+  if (!st.img || e.target.closest(".tools")) return;
+  const onHandle = e.target.closest(".divider span");
+  drag = { handle: !!onHandle, x: e.clientX, y: e.clientY, vx: st.view.x, vy: st.view.y };
+  stage.setPointerCapture(e.pointerId); if (!onHandle) stage.classList.add("drag");
+});
+stage.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const r = stage.getBoundingClientRect();
+  if (drag.handle) st.view.split = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  else { st.view.x = drag.vx + e.clientX - drag.x; st.view.y = drag.vy + e.clientY - drag.y; }
+  apply();
+});
+stage.addEventListener("pointerup", () => { drag = null; stage.classList.remove("drag"); });
+new ResizeObserver(() => { if (st.img) { if (st.view.zoom === "fit") setZoom("fit"); else apply(); } }).observe(stage);
+apply();
+window.__vetor = { st, run, buildSVG, histogram, kmeans, autoCount };
+}
+</script>
+</body>
+</html>
