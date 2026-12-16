@@ -27,7 +27,7 @@ src/
                      # azul-marinho do logo sumiriam no fundo; linhas técnicas em ciano)
                      # (render:clip-tech-faixa / -512 / -768; tamanhos em clip-tech/timing.ts)
                      # QUALIDADE MÁXIMA (pedido do cliente: sem borrão e sem serrilhado): npm run render:clip-tech-max
-                     # → quadros em 2x + Lanczos, MP4 CRF 8 e MOV ProRes 4444 dos três formatos em fundo azul
+                     # → quadros em 4x + redução por média (area), MP4 CRF 8 e MOV ProRes 4444 dos três formatos em fundo azul
 public/whoosh.wav    # gerado por scripts/make-whoosh.py (sintetizado, sem samples de terceiros)
 ```
 
