@@ -8,6 +8,9 @@ export const LOGO_CX = 884.8; // centro da caixa do logo no SVG (x 182.7–1586.
 export const LOGO_CY = 527.9;
 export const ESCALA = 0.95;
 
+// Versão faixa 640×256 (2,5:1): logo com ~190 px de altura
+export const FAIXA = { largura: 640, altura: 256, escala: 0.215 };
+
 export const GRADE_INI = 0; // grade técnica aparece
 export const VARREDURA_INI = 4; // linha de varredura atravessa a tela
 export const VARREDURA_DUR = 34;

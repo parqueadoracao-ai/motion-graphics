@@ -30,6 +30,16 @@ export const RemotionRoot: React.FC = () => (
     fps={30}
     width={TECH.LARGURA}
     height={TECH.ALTURA}
+    defaultProps={{ largura: TECH.LARGURA, altura: TECH.ALTURA, escala: TECH.ESCALA, fundo: "clip-tech/fundo.png" }}
+  />
+  <Composition
+    id="ClipTechFaixa"
+    component={ClipTech}
+    durationInFrames={TECH.DURACAO}
+    fps={30}
+    width={TECH.FAIXA.largura}
+    height={TECH.FAIXA.altura}
+    defaultProps={{ ...TECH.FAIXA, fundo: "clip-tech/fundo-640x256.png" }}
   />
   </>
 );

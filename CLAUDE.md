@@ -22,6 +22,7 @@ src/
                      # Não redesenhe nada: o cliente rejeitou o vetor feito por nós.
   clip-tech/         # vinheta Clip "tecnológica" (3:2, 8 s, SEM áudio) com o SVG completo do cliente
                      # (public/clip-tech/logo.svg → logo.ts via scripts/clip-tech-logo.py) → npm run render:clip-tech
+                     # mesma vinheta em 640×256: composição ClipTechFaixa → npm run render:clip-tech-faixa
 public/whoosh.wav    # gerado por scripts/make-whoosh.py (sintetizado, sem samples de terceiros)
 ```
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Fundo da vinheta Clip tecnológica (3:2, 1920x1280): branco no centro, gelo azulado nas bordas.
-Degradê radial em OKLab + dithering (sem faixas após a compressão). Gera public/clip-tech/fundo.png."""
-import os, numpy as np
+Degradê radial em OKLab + dithering (sem faixas após a compressão). Gera public/clip-tech/fundo.png (ou fundo-LxA.png: python3 scripts/clip-tech-fundo.py 640 256)."""
+import os, sys, numpy as np
 from PIL import Image
-W, H = 1920, 1280
+W, H = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (1920, 1280)
 CENTRO, BORDA = "#FFFFFF", "#E3E9F2"
 def hx(c): return np.array([int(c[i:i+2], 16) for i in (1, 3, 5)], float) / 255
 def s2l(c): return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
@@ -21,5 +21,5 @@ rgb = np.clip(l2s(np.einsum('ij,...j->...i', np.linalg.inv(M1), lms)), 0, 1) * 2
 rng = np.random.default_rng(5)
 rgb += (rng.random((H, W, 1)) - rng.random((H, W, 1))) * 3.2
 raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-Image.fromarray(np.clip(np.round(rgb), 0, 255).astype(np.uint8)).save(raiz + "/public/clip-tech/fundo.png")
+Image.fromarray(np.clip(np.round(rgb), 0, 255).astype(np.uint8)).save(raiz + ("/public/clip-tech/fundo.png" if (W, H) == (1920, 1280) else f"/public/clip-tech/fundo-{W}x{H}.png"))
 print("ok")
