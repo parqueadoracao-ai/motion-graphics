@@ -10,6 +10,10 @@ export const ESCALA = 0.95;
 
 // Versão faixa 640×256 (2,5:1): logo com ~190 px de altura
 export const FAIXA = { largura: 640, altura: 256, escala: 0.215 };
+// Quadrado 512×512: limitado pela largura (logo com ~410 px de largura)
+export const QUADRADO = { largura: 512, altura: 512, escala: 0.29 };
+// 768×512 (3:2): exatamente 40% da versão 1920×1280
+export const MEDIO = { largura: 768, altura: 512, escala: ESCALA * 0.4 };
 
 export const GRADE_INI = 0; // grade técnica aparece
 export const VARREDURA_INI = 4; // linha de varredura atravessa a tela

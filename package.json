@@ -9,6 +9,8 @@
     "render": "remotion render CartelaTeste out/cartela-teste.mp4",
     "render:clip-tech": "remotion render ClipTech out/clip-tech.mp4 --muted --image-format=png --crf=12 --x264-preset=slow",
     "render:clip-tech-faixa": "remotion render ClipTechFaixa out/clip-tech-640x256.mp4 --muted --image-format=png --crf=12 --x264-preset=slow",
+    "render:clip-tech-512": "remotion render ClipTechQuadrado out/clip-tech-512x512.mp4 --muted --image-format=png --crf=12 --x264-preset=slow",
+    "render:clip-tech-768": "remotion render ClipTech768 out/clip-tech-768x512.mp4 --muted --image-format=png --crf=12 --x264-preset=slow",
     "render:clip-logo": "remotion render ClipLogo out/clip-logo.mp4 --image-format=png --crf=12 --x264-preset=slow",
     "build:previsao-rn": "node previsao-rn/build.mjs",
     "build:vetor": "node vetor/build.mjs"
