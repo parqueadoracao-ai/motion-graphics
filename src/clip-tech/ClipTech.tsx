@@ -31,7 +31,7 @@ const Forma: React.FC<{ f: Forma; fill?: string; stroke?: string; traco?: number
     pathLength: 1,
     strokeDasharray: traco !== undefined ? `${traco} 2` : undefined,
     opacity,
-    fillRule: "evenodd" as const,
+    fillRule: f.regra, // como no SVG do cliente: letras de PRODUÇÕES usam nonzero (partes sobrepostas)
   };
   return (
     <g transform={f.transform}>
