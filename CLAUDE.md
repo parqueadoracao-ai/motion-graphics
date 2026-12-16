@@ -20,6 +20,8 @@ src/
                      # marca (C, bolinha, pétalas) = SVG do cliente (public/clip-logo/marca.svg → marca.ts, sem
                      # alterar); "lip", cápsula e slogan = camadas da imagem original (scripts/clip-logo-camadas.py).
                      # Não redesenhe nada: o cliente rejeitou o vetor feito por nós.
+  clip-tech/         # vinheta Clip "tecnológica" (3:2, 8 s, SEM áudio) com o SVG completo do cliente
+                     # (public/clip-tech/logo.svg → logo.ts via scripts/clip-tech-logo.py) → npm run render:clip-tech
 public/whoosh.wav    # gerado por scripts/make-whoosh.py (sintetizado, sem samples de terceiros)
 ```
 

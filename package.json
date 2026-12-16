@@ -7,6 +7,7 @@
     "dev": "remotion studio",
     "sfx": "python3 scripts/make-whoosh.py",
     "render": "remotion render CartelaTeste out/cartela-teste.mp4",
+    "render:clip-tech": "remotion render ClipTech out/clip-tech.mp4 --muted --image-format=png --crf=12 --x264-preset=slow",
     "render:clip-logo": "remotion render ClipLogo out/clip-logo.mp4 --image-format=png --crf=12 --x264-preset=slow",
     "build:previsao-rn": "node previsao-rn/build.mjs",
     "build:vetor": "node vetor/build.mjs"

@@ -2,6 +2,8 @@ import { Composition } from "remotion";
 import { CartelaTeste } from "./CartelaTeste";
 import { ClipLogo } from "./clip-logo/ClipLogo";
 import * as CLIP from "./clip-logo/timing";
+import { ClipTech } from "./clip-tech/ClipTech";
+import * as TECH from "./clip-tech/timing";
 
 export const RemotionRoot: React.FC = () => (
   <>
@@ -20,6 +22,14 @@ export const RemotionRoot: React.FC = () => (
     fps={30}
     width={CLIP.LARGURA}
     height={CLIP.ALTURA}
+  />
+  <Composition
+    id="ClipTech"
+    component={ClipTech}
+    durationInFrames={TECH.DURACAO}
+    fps={30}
+    width={TECH.LARGURA}
+    height={TECH.ALTURA}
   />
   </>
 );
