@@ -15,6 +15,8 @@ export const QUADRADO = { largura: 512, altura: 512, escala: 0.29 };
 // 768×512 (3:2): exatamente 40% da versão 1920×1280
 // Quadrado 512×512 em fundo azul-escuro, logo sobre painel claro
 export const QUADRADO_ESCURO = { largura: 512, altura: 512, escala: 0.26, escuro: true, painel: 22 };
+export const FAIXA_ESCURO = { largura: 640, altura: 256, escala: 0.2, escuro: true, painel: 14 };
+export const MEDIO_ESCURO = { largura: 768, altura: 512, escala: 0.35, escuro: true, painel: 28 };
 export const MEDIO = { largura: 768, altura: 512, escala: ESCALA * 0.4 };
 
 export const GRADE_INI = 0; // grade técnica aparece
