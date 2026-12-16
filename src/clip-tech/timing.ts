@@ -13,11 +13,14 @@ export const FAIXA = { largura: 640, altura: 256, escala: 0.215 };
 // Quadrado 512×512: limitado pela largura (logo com ~410 px de largura)
 export const QUADRADO = { largura: 512, altura: 512, escala: 0.29 };
 // 768×512 (3:2): exatamente 40% da versão 1920×1280
+// Quadrado 512×512 em fundo azul-escuro, logo sobre painel claro
+export const QUADRADO_ESCURO = { largura: 512, altura: 512, escala: 0.26, escuro: true, painel: 22 };
 export const MEDIO = { largura: 768, altura: 512, escala: ESCALA * 0.4 };
 
 export const GRADE_INI = 0; // grade técnica aparece
 export const VARREDURA_INI = 4; // linha de varredura atravessa a tela
 export const VARREDURA_DUR = 34;
+export const PAINEL_INI = 4; // tema escuro: painel claro liga como uma tela
 export const HUD_INI = 8; // cantoneiras se fecham em volta do logo
 export const DESENHO_DUR = 18; // contorno se desenha
 export const PREENCHE_ATRASO = 12; // preenchimento começa depois do contorno

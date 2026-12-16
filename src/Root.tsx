@@ -51,6 +51,15 @@ export const RemotionRoot: React.FC = () => (
     defaultProps={{ ...TECH.QUADRADO, fundo: "clip-tech/fundo-512x512.png" }}
   />
   <Composition
+    id="ClipTechQuadradoEscuro"
+    component={ClipTech}
+    durationInFrames={TECH.DURACAO}
+    fps={30}
+    width={TECH.QUADRADO_ESCURO.largura}
+    height={TECH.QUADRADO_ESCURO.altura}
+    defaultProps={{ ...TECH.QUADRADO_ESCURO, fundo: "clip-tech/fundo-escuro-512x512.png" }}
+  />
+  <Composition
     id="ClipTech768"
     component={ClipTech}
     durationInFrames={TECH.DURACAO}

@@ -7,7 +7,17 @@ const CL = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const AZUL_TEC = "#1E6BFF"; // linhas técnicas (grade, contorno, HUD)
 const GRADE = "#C9D5E6";
 
-export type ClipTechProps = { largura: number; altura: number; escala: number; fundo: string };
+export type ClipTechProps = {
+  largura: number;
+  altura: number;
+  escala: number;
+  fundo: string;
+  // Tema escuro: o logo (preto e azul-marinho) fica sobre um painel claro, para não sumir no fundo azul
+  escuro?: boolean;
+  painel?: number; // margem do painel em volta do logo (px da tela)
+};
+const CIANO = "#4FC3FF"; // linhas técnicas sobre o fundo escuro (distinto do azul-marinho do logo)
+const GRADE_ESCURO = "#24498C";
 // u: fator dos detalhes (traços, grade, HUD) em relação à versão 1920×1280
 const fator = (escala: number) => escala / T.ESCALA;
 
@@ -31,7 +41,7 @@ const Forma: React.FC<{ f: Forma; fill?: string; stroke?: string; traco?: number
 };
 
 // Partículas: quadradinhos que viajam em linha reta até a forma e somem quando ela se preenche
-const Particulas: React.FC<{ frame: number; escala: number }> = ({ frame, escala }) => {
+const Particulas: React.FC<{ frame: number; escala: number; escuro: boolean }> = ({ frame, escala, escuro }) => {
   const itens: React.ReactNode[] = [];
   Object.entries(T.INICIO).forEach(([nome, ini]) => {
     const forma = FORMAS.find((f) => f.nome === nome)!;
@@ -51,19 +61,24 @@ const Particulas: React.FC<{ frame: number; escala: number }> = ({ frame, escala
       const x = alvoX + Math.cos(ang) * dist * (1 - t);
       const y = alvoY + Math.sin(ang) * dist * (1 - t);
       const lado = ((4 + random(s + "l") * 7) * fator(escala)) / escala;
-      const cor = random(s + "c") < 0.55 ? forma.fill : AZUL_TEC;
+      const vivo = forma.fill.includes("246,0,0") || forma.fill.includes("3,255,0"); // vermelho e verde aparecem no escuro
+      const cor = escuro ? (vivo && random(s + "c") < 0.55 ? forma.fill : CIANO) : random(s + "c") < 0.55 ? forma.fill : AZUL_TEC;
       itens.push(<rect key={s} x={x - lado / 2} y={y - lado / 2} width={lado} height={lado} fill={cor} opacity={op} />);
     }
   });
   return <g>{itens}</g>;
 };
 
-export const ClipTech: React.FC<ClipTechProps> = ({ largura: W, altura: H, escala: E, fundo }) => {
+export const ClipTech: React.FC<ClipTechProps> = ({ largura: W, altura: H, escala: E, fundo, escuro = false, painel = 0 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const u = fator(E);
   const ponto = (x: number, y: number) => ({ x: (x - T.LOGO_CX) * E + W / 2, y: (y - T.LOGO_CY) * E + H / 2 });
   const linha = Math.max(1, 2.2 * u); // espessura dos contornos e linhas técnicas
+  const tec = escuro ? CIANO : AZUL_TEC; // cor das linhas fora do logo
+  // Painel claro (tema escuro): "liga" como uma tela — uma linha que se abre na horizontal e depois na vertical
+  const painelL = interpolate(frame, [T.PAINEL_INI, T.PAINEL_INI + 10], [0, 1], { ...CL, easing: Easing.out(Easing.cubic) });
+  const painelA = interpolate(frame, [T.PAINEL_INI + 9, T.PAINEL_INI + 20], [0, 1], { ...CL, easing: Easing.inOut(Easing.cubic) });
 
   const saida = interpolate(frame, [T.SAIDA_INI, T.SAIDA_INI + T.SAIDA_DUR], [1, 0], { ...CL, easing: Easing.inOut(Easing.quad) });
   const grade = interpolate(frame, [T.GRADE_INI, T.GRADE_INI + 20], [0, 1], CL) * saida;
@@ -84,7 +99,7 @@ export const ClipTech: React.FC<ClipTechProps> = ({ largura: W, altura: H, escal
 
   // HUD: cantoneiras que se fecham em volta do logo
   const hud = spring({ frame: frame - T.HUD_INI, fps, config: { damping: 18, mass: 0.8 } });
-  const folga = interpolate(hud, [0, 1], [160 * u, 34 * u]);
+  const folga = interpolate(hud, [0, 1], [160 * u + painel, 34 * u + painel]);
   const hudOp = interpolate(frame, [T.HUD_INI, T.HUD_INI + 6], [0, 1], CL) * saida;
   const braco = 70 * u;
   const cantos = [
@@ -127,34 +142,34 @@ export const ClipTech: React.FC<ClipTechProps> = ({ largura: W, altura: H, escal
             <rect x={varre} width={W} height={H} fill="#000" />
           </mask>
           <linearGradient id="g-varre" x1="0" x2="1">
-            <stop offset="0" stopColor={AZUL_TEC} stopOpacity="0" />
-            <stop offset="1" stopColor={AZUL_TEC} stopOpacity="0.22" />
+            <stop offset="0" stopColor={tec} stopOpacity="0" />
+            <stop offset="1" stopColor={tec} stopOpacity="0.22" />
           </linearGradient>
         </defs>
 
         {/* Grade técnica */}
         <g mask="url(#m-grade)" opacity={grade}>
           {linhasV.map((x) => (
-            <line key={`v${x}`} x1={x + 0.5} y1={0} x2={x + 0.5} y2={H} stroke={GRADE} strokeWidth={1} />
+            <line key={`v${x}`} x1={x + 0.5} y1={0} x2={x + 0.5} y2={H} stroke={escuro ? GRADE_ESCURO : GRADE} strokeWidth={1} />
           ))}
           {linhasH.map((y) => (
-            <line key={`h${y}`} x1={0} y1={y + 0.5} x2={W} y2={y + 0.5} stroke={GRADE} strokeWidth={1} />
+            <line key={`h${y}`} x1={0} y1={y + 0.5} x2={W} y2={y + 0.5} stroke={escuro ? GRADE_ESCURO : GRADE} strokeWidth={1} />
           ))}
         </g>
         {varreOp > 0 && (
           <g opacity={varreOp}>
             <rect x={varre - 140 * u} y={0} width={140 * u} height={H} fill="url(#g-varre)" />
-            <rect x={varre - linha / 2} y={0} width={linha} height={H} fill={AZUL_TEC} />
+            <rect x={varre - linha / 2} y={0} width={linha} height={H} fill={tec} />
           </g>
         )}
 
         {/* HUD */}
-        <g opacity={hudOp} stroke={AZUL_TEC} strokeWidth={Math.max(1.2, 3 * u)} fill="none" strokeLinecap="square">
+        <g opacity={hudOp} stroke={tec} strokeWidth={Math.max(1.2, 3 * u)} fill="none" strokeLinecap="square">
           {cantos.map((c, k) => (
             <path key={k} d={`M${c.x} ${c.y + c.sy * braco} V${c.y} H${c.x + c.sx * braco}`} />
           ))}
           {cantos.map((c, k) => (
-            <rect key={`q${k}`} x={c.x + c.sx * 12 * u - 4 * u} y={c.y + c.sy * 12 * u - 4 * u} width={Math.max(2, 8 * u)} height={Math.max(2, 8 * u)} fill={AZUL_TEC} stroke="none" />
+            <rect key={`q${k}`} x={c.x + c.sx * 12 * u - 4 * u} y={c.y + c.sy * 12 * u - 4 * u} width={Math.max(2, 8 * u)} height={Math.max(2, 8 * u)} fill={tec} stroke="none" />
           ))}
         </g>
 
@@ -162,7 +177,21 @@ export const ClipTech: React.FC<ClipTechProps> = ({ largura: W, altura: H, escal
         <g
           transform={`translate(${W / 2} ${H / 2}) scale(${E * zoom}) translate(${-T.LOGO_CX} ${-T.LOGO_CY})`}
         >
-          <Particulas frame={frame} escala={E} />
+          {escuro && painelL > 0 && (() => {
+            const m = painel / E;
+            const [x0, y0, x1, y1] = [182.7 - m, 92.8 - m, 1586.9 + m, 963 + m];
+            const lw = (x1 - x0) * painelL;
+            const lh = Math.max(linha / E, (y1 - y0) * painelA);
+            const cx = (x0 + x1) / 2;
+            const cy = (y0 + y1) / 2;
+            return (
+              <g>
+                <rect x={cx - lw / 2} y={cy - lh / 2} width={lw} height={lh} rx={Math.min(14 / E, lh / 2)} fill="#FFFFFF" />
+                <rect x={cx - lw / 2} y={cy - lh / 2} width={lw} height={lh} rx={Math.min(14 / E, lh / 2)} fill="none" stroke={CIANO} strokeWidth={1.5} vectorEffect="non-scaling-stroke" opacity={0.25 + 0.75 * saida} />
+              </g>
+            );
+          })()}
+          <Particulas frame={frame} escala={E} escuro={escuro} />
           {FORMAS.map((f) => {
             if (f.nome.startsWith("letra")) {
               const k = Number(f.nome.slice(5));
