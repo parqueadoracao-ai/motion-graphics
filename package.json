@@ -13,6 +13,7 @@
     "render:clip-tech-512-escuro": "remotion render ClipTechQuadradoEscuro \"out/clip-tech-512x512_fundo azul.mp4\" --muted --image-format=png --crf=12 --x264-preset=slow",
     "render:clip-tech-faixa-escuro": "remotion render ClipTechFaixaEscuro \"out/clip-tech-640x256_fundo azul.mp4\" --muted --image-format=png --crf=12 --x264-preset=slow",
     "render:clip-tech-768-escuro": "remotion render ClipTech768Escuro \"out/clip-tech-768x512_fundo azul.mp4\" --muted --image-format=png --crf=12 --x264-preset=slow",
+    "render:clip-tech-max": "bash scripts/clip-tech-render-max.sh",
     "render:clip-tech-768": "remotion render ClipTech768 out/clip-tech-768x512.mp4 --muted --image-format=png --crf=12 --x264-preset=slow",
     "render:clip-logo": "remotion render ClipLogo out/clip-logo.mp4 --image-format=png --crf=12 --x264-preset=slow",
     "build:previsao-rn": "node previsao-rn/build.mjs",
