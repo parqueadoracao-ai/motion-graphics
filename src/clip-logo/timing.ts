@@ -8,6 +8,9 @@ export const DURACAO = 210; // 7 s
 export const ESCALA_IMG = 1280 / 922;
 export const DESLOC_X = 100;
 
+// A marca do SVG do cliente ocupa o lugar da marca da imagem original (x 141–424, y 318–595 na imagem)
+export const MARCA_IMG = { x0: 141, y0: 318, y1: 595 };
+
 export const PONTO = 8; // bolinha azul surge no centro do C
 export const C_INI = 14; // o C se revela girando a partir do topo
 export const C_DUR = 26;

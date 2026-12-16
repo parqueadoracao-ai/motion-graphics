@@ -1,5 +1,6 @@
 import { AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Whoosh } from "../Whoosh";
+import * as M from "./marca";
 import * as T from "./timing";
 
 const CL = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
@@ -15,15 +16,11 @@ const Camada: React.FC<{ nome: string; transform?: string; opacity?: number; mas
   ...rest
 }) => <image href={camada(nome)} x={0} y={0} width={T.LARGURA} height={T.ALTURA} {...rest} />;
 
-// Escala em torno de um ponto da imagem original
-const escalaEm = (x: number, y: number, s: number) => `translate(${px(x)} ${py(y)}) scale(${s}) translate(${-px(x)} ${-py(y)})`;
 
-const C_CENTRO = { x: 274, y: 461.5 };
-const PETALAS = [
-  { nome: "verm", ponta: [316, 405] },
-  { nome: "verd", ponta: [336, 424] },
-  { nome: "azul", ponta: [346, 450] },
-] as const;
+// SVG do cliente → tela: mesma altura e mesmo canto da marca da imagem original
+const K_IMG = (T.MARCA_IMG.y1 - T.MARCA_IMG.y0) / (M.CAIXA.y1 - M.CAIXA.y0);
+const MARCA = `translate(${px(T.MARCA_IMG.x0)} ${py(T.MARCA_IMG.y0)}) scale(${K_IMG * T.ESCALA_IMG}) translate(${-M.CAIXA.x0} ${-M.CAIXA.y0})`;
+const emSvg = (x: number, y: number, s: number) => `translate(${x} ${y}) scale(${s}) translate(${-x} ${-y})`;
 const CAPSULA_X = [667, 1112];
 const SLOGAN_X = [630, 1080];
 
@@ -39,7 +36,7 @@ export const ClipLogo: React.FC = () => {
   // C: arco que gira a partir do topo (anti-horário) revelando a camada do C
   const cProg = interpolate(frame, [T.C_INI, T.C_INI + T.C_DUR], [0, 1], { ...CL, easing: Easing.inOut(Easing.cubic) });
   const cGiro = interpolate(cProg, [0, 1], [-35, 0]);
-  const anguloTopo = (Math.atan2(330.7 - C_CENTRO.y, 292 - C_CENTRO.x) * 180) / Math.PI;
+  const anguloTopo = (Math.atan2(M.C_TOPO[1] - M.C_CENTRO[1], M.C_TOPO[0] - M.C_CENTRO[0]) * 180) / Math.PI;
 
   const cap = interpolate(frame, [T.CAPSULA, T.CAPSULA + T.CAPSULA_DUR], [0, 1], { ...CL, easing: Easing.out(Easing.cubic) });
   const slg = interpolate(frame, [T.SLOGAN_INI, T.SLOGAN_INI + T.SLOGAN_DUR], [0, 1], { ...CL, easing: Easing.inOut(Easing.quad) });
@@ -58,9 +55,9 @@ export const ClipLogo: React.FC = () => {
       <Whoosh at={T.SLOGAN_INI} volume={0.4} />
       <svg width={T.LARGURA} height={T.ALTURA} style={{ position: "absolute", inset: 0 }}>
         <defs>
-          <mask id="mask-c" maskUnits="userSpaceOnUse" x="0" y="0" width={T.LARGURA} height={T.ALTURA}>
-            <g transform={`translate(${px(C_CENTRO.x)} ${py(C_CENTRO.y)}) rotate(${anguloTopo - 6}) scale(1 -1)`}>
-              <circle r={90 * T.ESCALA_IMG} fill="none" stroke="#fff" strokeWidth={180 * T.ESCALA_IMG} pathLength={1} strokeDasharray={`${cProg} 2`} />
+          <mask id="mask-c" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="6000" height="6000">
+            <g transform={`translate(${M.C_CENTRO[0]} ${M.C_CENTRO[1]}) rotate(${anguloTopo - 6}) scale(1 -1)`}>
+              <circle r={260} fill="none" stroke="#fff" strokeWidth={520} pathLength={1} strokeDasharray={`${cProg} 2`} />
             </g>
           </mask>
           <clipPath id="clip-capsula">
@@ -77,8 +74,12 @@ export const ClipLogo: React.FC = () => {
         <g transform={camera}>
           <Camada nome="capsula" clipPath="url(#clip-capsula)" opacity={cap > 0 ? 1 : 0} />
           {cProg > 0 && (
-            <g mask={cProg < 1 ? "url(#mask-c)" : undefined}>
-              <Camada nome="c" transform={`rotate(${cGiro} ${px(C_CENTRO.x)} ${py(C_CENTRO.y)})`} />
+            <g transform={MARCA} mask={cProg < 1 ? "url(#mask-c)" : undefined}>
+              <g transform={`rotate(${cGiro} ${M.C_CENTRO[0]} ${M.C_CENTRO[1]})`}>
+                <g transform={M.C.transform}>
+                  <path d={M.C.d} />
+                </g>
+              </g>
             </g>
           )}
           {(["l", "i", "p"] as const).map((nome, i) => {
@@ -87,11 +88,25 @@ export const ClipLogo: React.FC = () => {
             const op = interpolate(frame, [T.LIP_INI[i], T.LIP_INI[i] + 6], [0, 1], CL);
             return <Camada key={nome} nome={nome} opacity={op} transform={`translate(0 ${dy})`} />;
           })}
-          {PETALAS.map((pt, i) => {
-            const s = mola(T.PETALAS_INI[i], { damping: 9, mass: 0.6 });
-            return s > 0.005 ? <Camada key={pt.nome} nome={pt.nome} transform={escalaEm(pt.ponta[0], pt.ponta[1], s)} /> : null;
-          })}
-          {ponto > 0.005 && <Camada nome="ponto" transform={escalaEm(291, 451, ponto)} />}
+          <g transform={MARCA}>
+            {M.PETALAS.map((pt, i) => {
+              const s = mola(T.PETALAS_INI[i], { damping: 9, mass: 0.6 });
+              return s > 0.005 ? (
+                <g key={pt.nome} transform={emSvg(pt.ponta[0], pt.ponta[1], s)}>
+                  <g transform={pt.transform}>
+                    <path d={pt.d} fill={pt.fill} />
+                  </g>
+                </g>
+              ) : null;
+            })}
+            {ponto > 0.005 && (
+              <g transform={emSvg(M.PONTO.centro[0], M.PONTO.centro[1], ponto)}>
+                <g transform={M.PONTO.transform}>
+                  <circle cx={M.PONTO.cx} cy={M.PONTO.cy} r={M.PONTO.r} fill={M.PONTO.fill} />
+                </g>
+              </g>
+            )}
+          </g>
           {slg > 0 && <Camada nome="slogan" mask={slg < 1 ? "url(#mask-slogan)" : undefined} />}
         </g>
       </svg>

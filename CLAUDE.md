@@ -17,8 +17,9 @@ src/
   CartelaTeste.tsx   # 1º projeto (cartela de teste), com Title/Icons/BarChart/timing na raiz de src/
   Whoosh.tsx         # componente de som reutilizável: <Whoosh at={frame} />
   clip-logo/         # vinheta do logo Clip Produções (3:2, 1920×1280, 7 s) → npm run render:clip-logo
-                     # usa SÓ a imagem original (public/clip-logo/original.png), sem redesenhar: o cliente
-                     # rejeitou o vetor. scripts/clip-logo-camadas.py separa a imagem em camadas exatas.
+                     # marca (C, bolinha, pétalas) = SVG do cliente (public/clip-logo/marca.svg → marca.ts, sem
+                     # alterar); "lip", cápsula e slogan = camadas da imagem original (scripts/clip-logo-camadas.py).
+                     # Não redesenhe nada: o cliente rejeitou o vetor feito por nós.
 public/whoosh.wav    # gerado por scripts/make-whoosh.py (sintetizado, sem samples de terceiros)
 ```
 
