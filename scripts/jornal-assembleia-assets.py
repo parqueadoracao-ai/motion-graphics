@@ -48,3 +48,38 @@ tint = np.array([.06, .20, .70])                       # azul institucional
 f = (f * .35 + tint * g * 1.5) * .5             # escurece e esfria
 Image.fromarray(np.clip(np.round(f * 255 + dither((H, W, 1))), 0, 255).astype(np.uint8)).save(D + "fundo-final.png")
 print("ok")
+
+# 4) fundos por edição (1ª edição 13h30 e 2ª edição 19h) + clarão branco atrás da logo
+#    fundo-<ed>.png  degradê radial OKLab com manchas de luz (sem clarão)
+#    clarao-<ed>.png clarão branco com halo da cor da edição, RGBA, animado na cartela
+EDICOES = {
+    "13h30": dict(stops=[(0, "#3A8CE0"), (.35, "#1F6CC8"), (.7, "#114A9C"), (1, "#0A2F6B")], centro=(1150, 250, 1700, 1150),
+                  manchas=[(1920, 0, 260, .6, "#FFC873"), (1840, 40, 150, .45, "#FFE7B8"), (1500, 120, 380, .25, "#5AA6F0"),
+                           (150, 1000, 420, .45, "#0A2A63"), (1850, 1050, 300, .35, "#0B3474")], halo="#BFE0FF"),
+    "19h": dict(stops=[(0, "#2A2F86"), (.35, "#1D1F63"), (.7, "#121444"), (1, "#090A26")], centro=(1100, 380, 1600, 1050),
+                manchas=[(1750, 950, 420, .55, "#4A2A8E"), (1450, 1080, 300, .35, "#7A3FA8"), (200, 120, 380, .4, "#0B0D2E"),
+                         (1300, 150, 420, .3, "#2D3C9E")], halo="#A9B4FF"),
+}
+for ed, c in EDICOES.items():
+    P = np.array([p for p, _ in c["stops"]]); L = np.array([M2 @ np.cbrt(M1 @ s2l(hx(h))) for _, h in c["stops"]])
+    cx, cy, rx, ry = c["centro"]
+    t = np.clip(np.sqrt(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2), 0, 1)
+    k = np.clip(np.searchsorted(P, t, side='right') - 1, 0, len(P) - 2)
+    u = ss((t - P[k]) / (P[k + 1] - P[k]))
+    lab = L[k] + (L[k + 1] - L[k]) * u[..., None]
+    lin = np.einsum('ij,...j->...i', iM1, np.einsum('ij,...j->...i', iM2, lab) ** 3)
+    for x0, y0, s, a_, h in c["manchas"]:
+        g = np.exp(-(((xx - x0) ** 2 + (yy - y0) ** 2) / (2 * s * s)))[..., None] * a_
+        lin = lin + (s2l(hx(h)) - lin) * g
+    rgb = np.clip(l2s(np.clip(lin, 0, 1)), 0, 1) * 255
+    Image.fromarray(np.clip(np.round(rgb + dither((H, W, 1))), 0, 255).astype(np.uint8)).save(D + f"fundo-{ed}.png")
+    # clarão: núcleo branco-azulado firme + halo da edição, alfa com dithering (900x900, centro no meio)
+    S = 900; y2, x2 = np.mgrid[0:S, 0:S].astype(float); r = np.sqrt((x2 - S / 2) ** 2 + (y2 - S / 2) ** 2)
+    nucleo = (1 - ss(np.clip((r - 110) / 120, 0, 1))) * .95
+    brilho = (1 - ss(np.clip((r - 110) / 310, 0, 1))) ** 2 * .45
+    a_ = 1 - (1 - nucleo) * (1 - brilho)
+    w_n = np.where(a_ > 0, nucleo / np.maximum(a_, 1e-6), 0)[..., None]
+    cor = hx("#ECF2FF") * w_n + hx(c["halo"]) * (1 - w_n)
+    A = np.clip(np.round(a_ * 255 + dither((S, S))), 0, 255).astype(np.uint8)
+    Image.fromarray(np.dstack([np.clip(np.round(cor * 255), 0, 255).astype(np.uint8), A]), "RGBA").save(D + f"clarao-{ed}.png")
+print("ok edições")
