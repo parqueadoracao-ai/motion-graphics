@@ -41,6 +41,7 @@ export const NOME = { x: 866, y: 388 } as const;
 // o tracinho menor sob as palavras pisca como cursor: aceso/apagado a cada CURSOR quadros
 export const CURSOR = 12;
 
-// contorno neon da logo: desenha de 0 a 100% durante o morph, fica sobre a logo e some em fade
-export const CONTORNO_FADE = PICO + 4;
-export const CONTORNO_FIM = PICO + 28;
+// contorno da logo: desenha de 0 a 100% a partir de CONTORNO_DESENHO (triângulo já cabe na tela), fica sobre a logo
+// e, no pico, sai crescendo e se apagando até CONTORNO_FIM
+export const CONTORNO_DESENHO = MORPH_INICIO + 22;
+export const CONTORNO_FIM = PICO + 40;

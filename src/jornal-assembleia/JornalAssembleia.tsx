@@ -24,7 +24,7 @@ import {
   ARCOS_INICIO,
   BRILHO,
   CURSOR,
-  CONTORNO_FADE,
+  CONTORNO_DESENHO,
   CONTORNO_FIM,
   CONTORNO_Z,
   MORPH_C0,
@@ -479,10 +479,12 @@ const ContornoLogo: React.FC = () => {
   if (f < MORPH_INICIO || f > CONTORNO_FIM + 2) return null;
   const { S, c, cf } = morphEm(f);
   const z = 1 + CONTORNO_Z * (1 - k(f, MORPH_FIM - 10, MORPH_FIM + 2, 0, 1, SUAVE));
-  const desenho = k(f, MORPH_INICIO, MORPH_FIM, 0, 1, Easing.inOut(Easing.quad));
-  const op = k(f, MORPH_INICIO, MORPH_INICIO + 4, 0, 1, Easing.linear) * k(f, CONTORNO_FADE, CONTORNO_FIM, 1, 0, Easing.linear);
-  const pulso = f >= PICO ? 1 + 0.06 * Math.exp(-(f - PICO) / 5) : 1;
-  const esc = S * z * pulso;
+  // o desenho começa quando o triângulo já cabe na tela, para se ver de 0 a 100%
+  const desenho = k(f, CONTORNO_DESENHO, MORPH_FIM + 2, 0, 1, Easing.inOut(Easing.quad));
+  // no pico (o "pisca" da logo) o triângulo de linhas sai crescendo e se apagando, como os círculos
+  const sai = k(f, PICO, CONTORNO_FIM, 0, 1, Easing.out(Easing.cubic));
+  const op = (desenho > 0 ? 1 : 0) * (1 - sai);
+  const esc = S * z * (1 + 1.8 * sai);
   return (
     <svg
       width={TRI.w}
