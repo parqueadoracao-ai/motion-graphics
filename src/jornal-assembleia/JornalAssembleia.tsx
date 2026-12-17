@@ -26,7 +26,10 @@ import {
   CURSOR,
   CONTORNO_FADE,
   CONTORNO_FIM,
-  CONTORNO_INICIO,
+  CONTORNO_Z,
+  MORPH_C0,
+  MORPH_S0,
+  TRI,
   DIVISOR,
   DURACAO,
   HIT,
@@ -319,6 +322,22 @@ const Moldura: React.FC<{ op: number }> = ({ op }) => {
   );
 };
 
+// ---------------------------------------------------------------- geometria do morph (foto -> triângulo da logo)
+const MORPH_EASE = Easing.bezier(0.7, 0, 0.2, 1);
+const morphEm = (f: number) => {
+  const m = k(f, MORPH_INICIO, MORPH_FIM, 0, 1, MORPH_EASE);
+  const S = Math.pow(MORPH_S0, 1 - m); // zoom exponencial: velocidade aparente constante
+  const cf = { x: TRI.x + TRI.w / 2, y: TRI.y + TRI.h / 2 };
+  const c = { x: MORPH_C0.x + (cf.x - MORPH_C0.x) * m, y: MORPH_C0.y + (cf.y - MORPH_C0.y) * m };
+  return { m, S, c, cf };
+};
+// vértices do triângulo na escala s, centrado em c
+const triangulo = (c: { x: number; y: number }, s: number) => [
+  [c.x, c.y - (TRI.h / 2) * s],
+  [c.x + (TRI.w / 2) * s, c.y + (TRI.h / 2) * s],
+  [c.x - (TRI.w / 2) * s, c.y + (TRI.h / 2) * s],
+];
+
 // ================================================================= CENAS
 // A · abertura: uma linha de luz se abre como uma fenda e revela a fachada com as bandeiras
 const CenaA: React.FC = () => {
@@ -419,33 +438,17 @@ const CenaC: React.FC = () => {
 // D · fatias horizontais montam a foto; depois ela se fecha no triângulo da logo (morph)
 const CenaD: React.FC = () => {
   const f = useCurrentFrame();
-  const p = usePaleta();
   const g = f + HIT[3];
   const n = 6;
   const fh = H / n;
-  const m = k(g, MORPH_INICIO, MORPH_FIM, 0, 1, Easing.bezier(0.7, 0, 0.2, 1));
-  const L = LOGO;
-  const alvo = [
-    [L.x + L.w / 2, L.y + 4],
-    [L.x + L.w / 2, L.y + 4],
-    [L.x + L.w - 2, L.y + L.h - 6],
-    [L.x + 2, L.y + L.h - 6],
-  ];
-  const ori = [
-    [0, 0],
-    [W, 0],
-    [W, H],
-    [0, H],
-  ];
-  const poly = ori.map(([x, y], i) => `${x + (alvo[i][0] - x) * m}px ${y + (alvo[i][1] - y) * m}px`).join(", ");
-  const escala = 1 - 0.62 * m;
-  const centroX = L.x + L.w / 2;
-  const centroY = L.y + L.h * 0.62;
+  const { m, S, c } = morphEm(g);
+  const poly = triangulo(c, S).map(([x, y]) => `${x}px ${y}px`).join(", ");
+  const escalaFoto = Math.min(1, Math.max(0.4, 0.3 * S));
   const someFoto = k(g, LOGO_ENTRA, LOGO_ENTRA + 10, 1, 0, Easing.linear);
   return (
     <AbsoluteFill style={{ opacity: someFoto }}>
-      <AbsoluteFill style={{ clipPath: `polygon(${poly})` }}>
-        <AbsoluteFill style={{ transform: `translate(${(centroX - W / 2) * m}px, ${(centroY - H / 2) * m}px) scale(${escala})` }}>
+      <AbsoluteFill style={{ clipPath: m > 0 ? `polygon(${poly})` : undefined }}>
+        <AbsoluteFill style={{ transform: `translate(${(c.x - W / 2) * m}px, ${(c.y - H / 2) * m}px) scale(${escalaFoto})` }}>
           {Array.from({ length: n }).map((_, i) => {
             const pr = k(f, i * 1.5, i * 1.5 + 16);
             const lado = i % 2 === 0 ? -1 : 1;
@@ -467,47 +470,41 @@ const CenaD: React.FC = () => {
   );
 };
 
-// ---------------------------------------------------------------- contorno neon da logo
-// As linhas da logo se desenham de 0 a 100% enquanto o triângulo encolhe até o lugar da logo,
-// ficam um instante sobre ela e somem em fade.
+// ---------------------------------------------------------------- contorno da logo (linhas do usuário)
+// Acompanha exatamente o triângulo da foto no morph, ~10% maior (mais perto no eixo Z),
+// desenha-se de 0 a 100% até pousar sobre a logo e some em fade depois do pico.
 const ContornoLogo: React.FC = () => {
   const f = useCurrentFrame();
   const p = usePaleta();
-  if (f < CONTORNO_INICIO || f > CONTORNO_FIM + 2) return null;
-  const m = k(f, MORPH_INICIO, MORPH_FIM, 0, 1, Easing.bezier(0.7, 0, 0.2, 1));
-  const desenho = k(f, CONTORNO_INICIO, MORPH_FIM + 2, 0, 1, Easing.inOut(Easing.cubic));
-  const op = k(f, CONTORNO_INICIO, CONTORNO_INICIO + 4, 0, 1, Easing.linear) * k(f, CONTORNO_FADE, CONTORNO_FIM, 1, 0, Easing.linear);
-  // caixa do triângulo da logo na tela (área visível do PNG dentro da caixa LOGO)
-  const sx = LOGO.w / 396;
-  const sy = LOGO.h / 341;
-  const x0 = LOGO.x + 1 * sx;
-  const y0 = LOGO.y + 2 * sy;
-  const w = 393 * sx;
-  const h = 338 * sy;
-  const zoom = 1 + 3.6 * (1 - m);
+  if (f < MORPH_INICIO || f > CONTORNO_FIM + 2) return null;
+  const { S, c, cf } = morphEm(f);
+  const z = 1 + CONTORNO_Z * (1 - k(f, MORPH_FIM - 10, MORPH_FIM + 2, 0, 1, SUAVE));
+  const desenho = k(f, MORPH_INICIO, MORPH_FIM, 0, 1, Easing.inOut(Easing.quad));
+  const op = k(f, MORPH_INICIO, MORPH_INICIO + 4, 0, 1, Easing.linear) * k(f, CONTORNO_FADE, CONTORNO_FIM, 1, 0, Easing.linear);
   const pulso = f >= PICO ? 1 + 0.06 * Math.exp(-(f - PICO) / 5) : 1;
+  const esc = S * z * pulso;
   return (
     <svg
-      width={w}
-      height={h}
+      width={TRI.w}
+      height={TRI.h}
       viewBox={`0 0 ${CONTORNO_VIEWBOX.w} ${CONTORNO_VIEWBOX.h}`}
       preserveAspectRatio="none"
       style={{
         position: "absolute",
-        left: x0,
-        top: y0,
+        left: TRI.x,
+        top: TRI.y,
         overflow: "visible",
         opacity: op,
-        transform: `scale(${zoom * pulso})`,
-        transformOrigin: "50% 64%",
-        filter: `drop-shadow(0 0 6px ${p.neon}) drop-shadow(0 0 16px ${p.neon})`,
+        transform: `translate(${c.x - cf.x}px, ${c.y - cf.y}px) scale(${esc})`,
+        transformOrigin: "50% 50%",
+        filter: `drop-shadow(0 0 5px ${p.contornoBrilho})`,
       }}
     >
       <path
         d={CONTORNO_D}
         fill="none"
-        stroke={p.neon}
-        strokeWidth={4 / zoom}
+        stroke={p.contorno}
+        strokeWidth={2.4 / esc}
         vectorEffect="non-scaling-stroke"
         strokeLinejoin="round"
         pathLength={1}

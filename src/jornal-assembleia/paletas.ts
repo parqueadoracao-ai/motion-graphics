@@ -20,7 +20,8 @@ export type Paleta = {
   filtroFoto: string;
   raio: string; // cor do raio de luz
   flash: string; // clarão do impacto final
-  neon: string; // contorno fluorescente que desenha a logo
+  contorno: string; // linhas que desenham a logo no morph
+  contornoBrilho: string;
 };
 
 export const PALETAS: Record<Edicao, Paleta> = {
@@ -40,7 +41,8 @@ export const PALETAS: Record<Edicao, Paleta> = {
     filtroFoto: "saturate(0.85) contrast(1.06) brightness(1.04)",
     raio: "150,200,255",
     flash: "#E6F2FF",
-    neon: "#3DFFE8",
+    contorno: "#FFC24B",
+    contornoBrilho: "rgba(255,194,75,0.55)",
   },
   "19h": {
     id: "19h",
@@ -58,6 +60,7 @@ export const PALETAS: Record<Edicao, Paleta> = {
     filtroFoto: "saturate(0.72) contrast(1.08) brightness(0.97)",
     raio: "160,150,255",
     flash: "#E4E2FF",
-    neon: "#3DF2FF",
+    contorno: "#B9A6FF",
+    contornoBrilho: "rgba(140,107,255,0.7)",
   },
 };

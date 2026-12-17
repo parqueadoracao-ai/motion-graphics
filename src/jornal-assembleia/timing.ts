@@ -25,7 +25,14 @@ export const BRILHO = PICO + 30; // brilho que atravessa o nome
 export const PALAVRA_ATRASO = 10;
 
 // geometria da cartela final (px), igual ao protótipo aprovado
-export const LOGO = { x: 348, y: 355, w: 336, h: 289 } as const;
+export const LOGO = { x: 348, y: 355, w: 336, h: 295 } as const;
+// triângulo visível da logo dentro da caixa LOGO (PNG 396x348, alfa de x 1..394 e y 2..344)
+export const TRI = { x: LOGO.x + (1 * LOGO.w) / 396, y: LOGO.y + (2 * LOGO.h) / 348, w: (394 * LOGO.w) / 396, h: (343 * LOGO.h) / 348 } as const;
+// morph: o triângulo começa S0 vezes maior (cobrindo a tela, centro em MORPH_C0) e encolhe até a logo
+export const MORPH_S0 = 16;
+export const MORPH_C0 = { x: 960, y: 575 } as const;
+// o triângulo de linhas fica ~10% "mais perto" no eixo Z e só encosta na logo no fim do morph
+export const CONTORNO_Z = 0.1;
 export const ANEIS = { cx: 516, cy: 540 } as const; // centro dos círculos e do clarão
 export const ARCOS = { cx: 1700, cy: 1150, r0: 300, passo: 76, n: 9 } as const;
 export const TRACO = { x: 822, y: 375, h: 330 } as const;
@@ -35,6 +42,5 @@ export const NOME = { x: 866, y: 388 } as const;
 export const CURSOR = 12;
 
 // contorno neon da logo: desenha de 0 a 100% durante o morph, fica sobre a logo e some em fade
-export const CONTORNO_INICIO = MORPH_INICIO + 4;
 export const CONTORNO_FADE = PICO + 4;
 export const CONTORNO_FIM = PICO + 28;
