@@ -22,6 +22,7 @@ import {
   ARCOS,
   ARCOS_INICIO,
   BRILHO,
+  CURSOR,
   DIVISOR,
   DURACAO,
   HIT,
@@ -182,6 +183,75 @@ const Raio: React.FC<{ at: number; y: number; dur?: number; forca?: number }> = 
   );
 };
 
+// ---------------------------------------------------------------- campos de pontinhos (estilo telejornal)
+// Pequenos blocos de pontos e traços que se acendem coluna a coluna, cintilam em onda e derivam devagar.
+// Ficam nos cantos e na lateral, longe das palavras e do nome.
+type Campo = { x: number; y: number; cols: number; rows: number; passo: number; tipo: "ponto" | "traco"; vx: number; vy: number; ini: number; op: number };
+const CAMPOS: Campo[] = [
+  { x: 70, y: 70, cols: 16, rows: 9, passo: 20, tipo: "traco", vx: 0.12, vy: 0.03, ini: 0, op: 0.32 },
+  { x: 1440, y: 50, cols: 18, rows: 11, passo: 18, tipo: "ponto", vx: -0.1, vy: 0.05, ini: 8, op: 0.38 },
+  { x: 30, y: 360, cols: 5, rows: 16, passo: 22, tipo: "ponto", vx: 0.05, vy: -0.1, ini: 20, op: 0.26 },
+  { x: 1560, y: 760, cols: 16, rows: 12, passo: 18, tipo: "ponto", vx: -0.08, vy: -0.06, ini: 30, op: 0.3 },
+  { x: 1180, y: 60, cols: 9, rows: 5, passo: 22, tipo: "traco", vx: 0.1, vy: 0.04, ini: 90, op: 0.24 },
+];
+const Pontinhos: React.FC<{ op: number }> = ({ op }) => {
+  const f = useCurrentFrame();
+  return (
+    <svg width={W} height={H} style={{ position: "absolute", inset: 0, opacity: op, mixBlendMode: "screen" }}>
+      {CAMPOS.map((c, ci) => {
+        const ox = c.x + c.vx * f;
+        const oy = c.y + c.vy * f;
+        const els: React.ReactNode[] = [];
+        for (let i = 0; i < c.cols; i++) {
+          const acende = k(f, c.ini + i * 1.5, c.ini + i * 1.5 + 10, 0, 1, Easing.linear);
+          if (acende <= 0) continue;
+          for (let j = 0; j < c.rows; j++) {
+            // tamanho e opacidade caem do centro do bloco para as bordas (como uma retícula)
+            const dx = (i - (c.cols - 1) / 2) / (c.cols / 2);
+            const dy = (j - (c.rows - 1) / 2) / (c.rows / 2);
+            const peso = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy));
+            const falha = random(`c${ci}-${i}-${j}`);
+            if (peso <= 0.05 || falha < 0.18) continue;
+            const onda = 0.45 + 0.55 * Math.sin(f * 0.07 - (i + j * 0.6) * 0.45 + ci);
+            const a = c.op * peso * onda * acende * (0.6 + 0.4 * falha);
+            const x = ox + i * c.passo;
+            const y = oy + j * c.passo;
+            els.push(
+              c.tipo === "ponto" ? (
+                <circle key={`${i}-${j}`} cx={x} cy={y} r={0.8 + 1.4 * peso} fill="#FFFFFF" opacity={a} />
+              ) : (
+                <rect key={`${i}-${j}`} x={x} y={y} width={4 + 5 * peso} height={2} rx={1} fill="#FFFFFF" opacity={a} />
+              ),
+            );
+          }
+        }
+        return <g key={ci}>{els}</g>;
+      })}
+    </svg>
+  );
+};
+
+// ---------------------------------------------------------------- flare quente, pequeno, passeando no alto à direita
+const Flare: React.FC<{ op: number }> = ({ op }) => {
+  const f = useCurrentFrame();
+  if (op <= 0) return null;
+  const fx = 1380 + 230 * Math.sin(f / 70);
+  const fy = 250 + 70 * Math.sin(f / 53 + 1);
+  const cintila = 0.9 + 0.1 * Math.sin(f / 6);
+  const fantasma = (t: number, tam: number, a: number) => {
+    const gx = 960 + (960 - fx) * t;
+    const gy = 540 + (540 - fy) * t;
+    return <Img src={pasta("flare-fantasma.png")} style={{ position: "absolute", left: gx - tam / 2, top: gy - tam / 2, width: tam, height: tam, opacity: a }} />;
+  };
+  return (
+    <AbsoluteFill style={{ mixBlendMode: "screen", opacity: op }}>
+      <Img src={pasta("flare.png")} style={{ position: "absolute", left: fx - 500, top: fy - 180, width: 1000, height: 360, opacity: 0.6 * cintila }} />
+      {fantasma(-0.35, 90, 0.5)}
+      {fantasma(0.2, 60, 0.45)}
+    </AbsoluteFill>
+  );
+};
+
 // ---------------------------------------------------------------- palavra-chave + tracinho na cor de destaque
 // A máscara tem folga em cima e embaixo para não cortar acentos (Ã, Ê, Á) nem cedilha (Ç).
 const FOLGA = { paddingTop: "0.32em", paddingBottom: "0.28em", marginTop: "-0.32em", marginBottom: "-0.28em" };
@@ -215,7 +285,16 @@ const Palavra: React.FC<{ texto: string; f: number; sai: number }> = ({ texto, f
       </div>
       <div style={{ display: "flex", gap: 10, marginTop: 18, marginLeft: 6 }}>
         <div style={{ width: 120 * traco, height: 9, background: p.acento, borderRadius: 2, boxShadow: `0 0 16px ${p.brilhoAcento}` }} />
-        <div style={{ width: 26 * k(f, PALAVRA_ATRASO + 14, PALAVRA_ATRASO + 28), height: 9, background: p.acento, borderRadius: 2, opacity: 0.55 }} />
+        {/* segundo tracinho pisca como um cursor */}
+        <div
+          style={{
+            width: 26 * k(f, PALAVRA_ATRASO + 14, PALAVRA_ATRASO + 28),
+            height: 9,
+            background: p.acento,
+            borderRadius: 2,
+            opacity: f < PALAVRA_ATRASO + 28 || Math.floor((f - PALAVRA_ATRASO - 28) / CURSOR) % 2 === 0 ? 0.75 : 0,
+          }}
+        />
       </div>
     </div>
   );
@@ -583,6 +662,8 @@ export const JornalAssembleia: React.FC<{ edicao: Edicao }> = ({ edicao }) => {
           <CenaD />
         </Sequence>
 
+        <Flare op={k(f, 6, 30, 0, 1, Easing.linear) * k(f, MORPH_INICIO - 20, MORPH_INICIO + 6, 1, 0, Easing.linear)} />
+        <Pontinhos op={k(f, 0, 12, 0, 1, Easing.linear)} />
         <Moldura op={moldura} />
 
         {/* raios de luz nos impactos da trilha */}

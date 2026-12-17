@@ -119,3 +119,23 @@ al = big.reshape(PH, SS, PW, SS).mean((1, 3))
 A = np.clip(np.round(al * 255), 0, 255).astype(np.uint8)
 Image.fromarray(np.dstack([np.full((PH, PW, 3), 255, np.uint8), A]), "RGBA").save(D + "pontos.png")
 print("ok gradientes e pontos")
+
+# 6) flare quente e discreto (núcleo + halo + traço anamórfico) e "fantasma" do flare, RGBA com dithering
+FW, FH = 1000, 360
+fy, fx = np.mgrid[0:FH, 0:FW].astype(float)
+r = np.sqrt((fx - FW / 2) ** 2 + (fy - FH / 2) ** 2)
+nuc = np.exp(-(r / 14) ** 2)
+halo = np.exp(-(r / 70) ** 2) * .55 + np.exp(-(r / 160) ** 2) * .18
+traco = np.exp(-((fy - FH / 2) / 2.2) ** 2) * np.exp(-((fx - FW / 2) / 330) ** 2) * .55
+a = np.clip(nuc + halo + traco, 0, 1)
+quente, branco = hx("#FFB45C"), hx("#FFF4E0")
+w = np.clip(nuc + traco * .6, 0, 1)[..., None]
+cor = branco * w + quente * (1 - w)
+A = np.clip(np.round(a * 255 + dither((FH, FW))), 0, 255).astype(np.uint8)
+Image.fromarray(np.dstack([np.round(cor * 255).astype(np.uint8), A]), "RGBA").save(D + "flare.png")
+S = 200; gy2, gx2 = np.mgrid[0:S, 0:S].astype(float); r = np.sqrt((gx2 - S / 2) ** 2 + (gy2 - S / 2) ** 2)
+a = (ss(np.clip(r / 70, 0, 1)) * (1 - ss(np.clip((r - 70) / 18, 0, 1)))) * .35 + (1 - ss(np.clip(r / 88, 0, 1))) * .08
+col = np.zeros((S, S, 3), np.uint8); col[...] = np.round(hx("#FFC98A") * 255)
+A = np.clip(np.round(a * 255 + dither((S, S))), 0, 255).astype(np.uint8)
+Image.fromarray(np.dstack([col, A]), "RGBA").save(D + "flare-fantasma.png")
+print("ok flare")

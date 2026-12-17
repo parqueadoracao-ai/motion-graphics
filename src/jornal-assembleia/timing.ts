@@ -30,3 +30,6 @@ export const ANEIS = { cx: 516, cy: 540 } as const; // centro dos círculos e do
 export const ARCOS = { cx: 1700, cy: 1150, r0: 300, passo: 76, n: 9 } as const;
 export const TRACO = { x: 822, y: 375, h: 330 } as const;
 export const NOME = { x: 866, y: 388 } as const;
+
+// o tracinho menor sob as palavras pisca como cursor: aceso/apagado a cada CURSOR quadros
+export const CURSOR = 12;
