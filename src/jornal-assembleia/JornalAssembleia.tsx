@@ -16,6 +16,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { CONTORNO_D, CONTORNO_VIEWBOX } from "./contornoLogo";
 import { Edicao, PALETAS, Paleta } from "./paletas";
 import {
   ANEIS,
@@ -23,6 +24,9 @@ import {
   ARCOS_INICIO,
   BRILHO,
   CURSOR,
+  CONTORNO_FADE,
+  CONTORNO_FIM,
+  CONTORNO_INICIO,
   DIVISOR,
   DURACAO,
   HIT,
@@ -459,17 +463,58 @@ const CenaD: React.FC = () => {
           })}
         </AbsoluteFill>
       </AbsoluteFill>
-      <svg width={W} height={H} style={{ position: "absolute", inset: 0, opacity: k(g, MORPH_INICIO + 6, MORPH_INICIO + 16, 0, 1) }}>
-        <polygon
-          points={ori.map(([x, y], i) => `${x + (alvo[i][0] - x) * m},${y + (alvo[i][1] - y) * m}`).join(" ")}
-          fill="none"
-          stroke={BRANCO}
-          strokeWidth={3}
-          strokeLinejoin="round"
-          style={{ filter: `drop-shadow(0 0 10px rgba(${p.raio},0.9))` }}
-        />
-      </svg>
     </AbsoluteFill>
+  );
+};
+
+// ---------------------------------------------------------------- contorno neon da logo
+// As linhas da logo se desenham de 0 a 100% enquanto o triângulo encolhe até o lugar da logo,
+// ficam um instante sobre ela e somem em fade.
+const ContornoLogo: React.FC = () => {
+  const f = useCurrentFrame();
+  const p = usePaleta();
+  if (f < CONTORNO_INICIO || f > CONTORNO_FIM + 2) return null;
+  const m = k(f, MORPH_INICIO, MORPH_FIM, 0, 1, Easing.bezier(0.7, 0, 0.2, 1));
+  const desenho = k(f, CONTORNO_INICIO, MORPH_FIM + 2, 0, 1, Easing.inOut(Easing.cubic));
+  const op = k(f, CONTORNO_INICIO, CONTORNO_INICIO + 4, 0, 1, Easing.linear) * k(f, CONTORNO_FADE, CONTORNO_FIM, 1, 0, Easing.linear);
+  // caixa do triângulo da logo na tela (área visível do PNG dentro da caixa LOGO)
+  const sx = LOGO.w / 396;
+  const sy = LOGO.h / 341;
+  const x0 = LOGO.x + 1 * sx;
+  const y0 = LOGO.y + 2 * sy;
+  const w = 393 * sx;
+  const h = 338 * sy;
+  const zoom = 1 + 3.6 * (1 - m);
+  const pulso = f >= PICO ? 1 + 0.06 * Math.exp(-(f - PICO) / 5) : 1;
+  return (
+    <svg
+      width={w}
+      height={h}
+      viewBox={`0 0 ${CONTORNO_VIEWBOX.w} ${CONTORNO_VIEWBOX.h}`}
+      preserveAspectRatio="none"
+      style={{
+        position: "absolute",
+        left: x0,
+        top: y0,
+        overflow: "visible",
+        opacity: op,
+        transform: `scale(${zoom * pulso})`,
+        transformOrigin: "50% 64%",
+        filter: `drop-shadow(0 0 6px ${p.neon}) drop-shadow(0 0 16px ${p.neon})`,
+      }}
+    >
+      <path
+        d={CONTORNO_D}
+        fill="none"
+        stroke={p.neon}
+        strokeWidth={4 / zoom}
+        vectorEffect="non-scaling-stroke"
+        strokeLinejoin="round"
+        pathLength={1}
+        strokeDasharray="1 1"
+        strokeDashoffset={1 - desenho}
+      />
+    </svg>
   );
 };
 
@@ -662,6 +707,7 @@ export const JornalAssembleia: React.FC<{ edicao: Edicao }> = ({ edicao }) => {
           <CenaD />
         </Sequence>
 
+        <ContornoLogo />
         <Flare op={k(f, 6, 30, 0, 1, Easing.linear) * k(f, MORPH_INICIO - 20, MORPH_INICIO + 6, 1, 0, Easing.linear)} />
         <Pontinhos op={k(f, 0, 12, 0, 1, Easing.linear)} />
         <Moldura op={moldura} />
