@@ -22,6 +22,8 @@ export type Paleta = {
   flash: string; // clarão do impacto final
   contorno: string; // linhas que desenham a logo no morph
   contornoBrilho: string;
+  luz1: string; // linhas de luz que se cruzam: cor de destaque
+  luz2: string; // linhas de luz: azul/lilás
 };
 
 export const PALETAS: Record<Edicao, Paleta> = {
@@ -43,6 +45,8 @@ export const PALETAS: Record<Edicao, Paleta> = {
     flash: "#E6F2FF",
     contorno: "#FFC24B",
     contornoBrilho: "rgba(255,194,75,0.55)",
+    luz1: "#FFC24B",
+    luz2: "#5FB0FF",
   },
   "19h": {
     id: "19h",
@@ -62,5 +66,7 @@ export const PALETAS: Record<Edicao, Paleta> = {
     flash: "#E4E2FF",
     contorno: "#B9A6FF",
     contornoBrilho: "rgba(140,107,255,0.7)",
+    luz1: "#B9A6FF",
+    luz2: "#6C84FF",
   },
 };

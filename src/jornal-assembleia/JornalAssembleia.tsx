@@ -17,6 +17,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { CONTORNO_D, CONTORNO_VIEWBOX } from "./contornoLogo";
+import { LinhasLuz, opacidadeLinhasLuz } from "./LinhasLuz";
 import { Edicao, PALETAS, Paleta } from "./paletas";
 import {
   ANEIS,
@@ -707,6 +708,7 @@ export const JornalAssembleia: React.FC<{ edicao: Edicao }> = ({ edicao }) => {
         </Sequence>
 
         <ContornoLogo />
+        <LinhasLuz p={p} op={opacidadeLinhasLuz(f)} />
         <Flare op={k(f, 6, 30, 0, 1, Easing.linear) * k(f, MORPH_INICIO - 20, MORPH_INICIO + 6, 1, 0, Easing.linear)} />
         <Pontinhos op={k(f, 0, 12, 0, 1, Easing.linear)} />
         <Moldura op={moldura} />
