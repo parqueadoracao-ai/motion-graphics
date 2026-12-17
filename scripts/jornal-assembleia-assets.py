@@ -83,3 +83,39 @@ for ed, c in EDICOES.items():
     A = np.clip(np.round(a_ * 255 + dither((S, S))), 0, 255).astype(np.uint8)
     Image.fromarray(np.dstack([np.clip(np.round(cor * 255), 0, 255).astype(np.uint8), A]), "RGBA").save(D + f"clarao-{ed}.png")
 print("ok edições")
+
+# 5) gradientes de cor sobre as fotos (estilo telejornal) + retícula de pontinhos discreta
+#    grad-escuro-<ed>.png  cor escura da edição entrando pelo canto inferior esquerdo (base dos textos)
+#    grad-cor-<ed>.png     cor viva da edição vindo do canto superior direito (aplicada em "screen")
+#    pontos.png            retícula de pontos brancos que crescem em direção ao canto (2200x1300, para deslizar)
+GRAD = {"13h30": dict(escuro="#06235A", cor="#2AA0FF"), "19h": dict(escuro="#0D0A36", cor="#8A3CFF")}
+GW, GH = 2200, 1080
+gy, gx = np.mgrid[0:GH, 0:GW].astype(float)
+for ed, c in GRAD.items():
+    # diagonal: 0 no canto inferior esquerdo, 1 no superior direito
+    d = ((gx / GW) * .62 + (1 - gy / GH) * .38)
+    a = (1 - ss(np.clip((d - .08) / .55, 0, 1))) * .9
+    col = np.zeros((GH, GW, 3), np.uint8); col[...] = np.round(hx(c["escuro"]) * 255)
+    A = np.clip(np.round(a * 255 + dither((GH, GW))), 0, 255).astype(np.uint8)
+    Image.fromarray(np.dstack([col, A]), "RGBA").save(D + f"grad-escuro-{ed}.png")
+    # cor viva: elipse grande no alto à direita, opaca (o brilho vem do modo screen + opacidade no vídeo)
+    r = np.sqrt(((gx - GW * .95) / (GW * .55)) ** 2 + ((gy + GH * .1) / (GH * .85)) ** 2)
+    b = (1 - ss(np.clip(r, 0, 1)))[..., None]
+    rgb = s2l(hx(c["cor"])) * b
+    rgb = np.clip(l2s(rgb), 0, 1) * 255
+    Image.fromarray(np.clip(np.round(rgb + dither((GH, GW, 1))), 0, 255).astype(np.uint8)).save(D + f"grad-cor-{ed}.png")
+# retícula: supersample 3x para pontos lisos
+PW, PH, SS, PASSO = 2200, 1300, 3, 16
+big = np.zeros((PH * SS, PW * SS), np.float32)
+ys, xs = np.mgrid[0:PH * SS, 0:PW * SS]
+cxs = (xs // (PASSO * SS)) * PASSO * SS + PASSO * SS / 2
+cys = (ys // (PASSO * SS)) * PASSO * SS + PASSO * SS / 2
+# tamanho do ponto: grande no canto superior direito, some em direção ao centro
+dd = np.sqrt(((cxs / SS - PW) / (PW * .55)) ** 2 + ((cys / SS) / (PH * .75)) ** 2)
+rad = (1 - ss(np.clip(dd, 0, 1))) * 3.0 * SS
+big = np.clip(rad - np.sqrt((xs - cxs) ** 2 + (ys - cys) ** 2) + .5, 0, 1).astype(np.float32)
+del xs, ys, cxs, cys, dd, rad
+al = big.reshape(PH, SS, PW, SS).mean((1, 3))
+A = np.clip(np.round(al * 255), 0, 255).astype(np.uint8)
+Image.fromarray(np.dstack([np.full((PH, PW, 3), 255, np.uint8), A]), "RGBA").save(D + "pontos.png")
+print("ok gradientes e pontos")

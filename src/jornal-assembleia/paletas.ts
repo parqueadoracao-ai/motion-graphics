@@ -5,13 +5,14 @@
 export type Edicao = "13h30" | "19h";
 
 export type Paleta = {
+  id: Edicao; // sufixo das imagens da edição (grad-cor-<id>.png, grad-escuro-<id>.png)
   fundo: string; // imagem de fundo da edição
   clarao: string; // clarão branco atrás da logo (RGBA)
   base: string; // cor sólida por trás do fundo
-  acento: string; // selo "DA", traço vertical, barras dos selos
+  acento: string; // selo "DA", traço vertical, tracinhos sob as palavras
   textoAcento: string; // cor do "DA" dentro do selo
   brilhoAcento: string; // brilho do traço vertical
-  linhas: string; // ondas, anéis, partículas azuladas
+  linhas: string; // ondas e anéis
   tintFoto: string; // tom aplicado às fotos (mix-blend: color)
   tintOp: number;
   sombraFoto: string; // tom multiplicado nas fotos
@@ -23,6 +24,7 @@ export type Paleta = {
 
 export const PALETAS: Record<Edicao, Paleta> = {
   "13h30": {
+    id: "13h30",
     fundo: "fundo-13h30.png",
     clarao: "clarao-13h30.png",
     base: "#1F6CC8",
@@ -39,6 +41,7 @@ export const PALETAS: Record<Edicao, Paleta> = {
     flash: "#E6F2FF",
   },
   "19h": {
+    id: "19h",
     fundo: "fundo-19h.png",
     clarao: "clarao-19h.png",
     base: "#1D1F63",

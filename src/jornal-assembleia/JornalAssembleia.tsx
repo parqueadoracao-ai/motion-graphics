@@ -84,7 +84,18 @@ const Foto: React.FC<{
       />
       <AbsoluteFill style={{ background: p.tintFoto, mixBlendMode: "color", opacity: p.tintOp }} />
       <AbsoluteFill style={{ background: p.sombraFoto, mixBlendMode: "multiply", opacity: p.sombraOp }} />
-      <Img src={pasta("vinheta.png")} style={{ position: "absolute", width: W, height: H, opacity: 0.85 }} />
+      <Img src={pasta("vinheta.png")} style={{ position: "absolute", width: W, height: H, opacity: 0.6 }} />
+      {/* gradientes de cor da edição (estilo telejornal): cor viva no alto à direita, cor escura na base à esquerda */}
+      <Img
+        src={pasta(`grad-cor-${p.id}.png`)}
+        style={{ position: "absolute", top: 0, left: -280 + 220 * t, width: 2200, height: H, mixBlendMode: "screen", opacity: 0.6 * k(f, 0, 14, 0, 1, Easing.linear) }}
+      />
+      <Img src={pasta(`grad-escuro-${p.id}.png`)} style={{ position: "absolute", top: 0, left: -420 * (1 - k(f, 0, 22)) - 160 * t, width: 2200, height: H }} />
+      {/* retícula de pontinhos, bem discreta, deslizando devagar */}
+      <Img
+        src={pasta("pontos.png")}
+        style={{ position: "absolute", left: -280 + 0.5 * f, top: -170 + 0.25 * f, width: 2200, height: 1300, mixBlendMode: "screen", opacity: 0.14 * k(f, 4, 24, 0, 1, Easing.linear) }}
+      />
     </AbsoluteFill>
   );
 };
@@ -171,102 +182,16 @@ const Raio: React.FC<{ at: number; y: number; dur?: number; forca?: number }> = 
   );
 };
 
-// ---------------------------------------------------------------- partículas de luz (movimento contínuo)
-const Particulas: React.FC<{ n?: number; op?: number }> = ({ n = 46, op = 1 }) => {
-  const f = useCurrentFrame();
-  const p = usePaleta();
-  return (
-    <AbsoluteFill style={{ mixBlendMode: "screen", opacity: op, pointerEvents: "none" }}>
-      {Array.from({ length: n }).map((_, i) => {
-        const prof = 0.35 + random(`prof${i}`) * 0.65; // profundidade: perto = maior, mais rápido
-        const vx = (random(`vx${i}`) - 0.5) * 0.9 * prof;
-        const vy = -(0.25 + random(`vy${i}`) * 0.6) * prof;
-        const x = (((random(`x${i}`) * (W + 200) + vx * f) % (W + 200)) + (W + 200)) % (W + 200) - 100;
-        const y = (((random(`y${i}`) * (H + 200) + vy * f) % (H + 200)) + (H + 200)) % (H + 200) - 100;
-        const tam = 2 + prof * 5;
-        const pisca = 0.55 + 0.45 * Math.sin(f * (0.05 + random(`w${i}`) * 0.08) + random(`ph${i}`) * 6.28);
-        return (
-          <div
-            key={i}
-            style={{
-              position: "absolute",
-              left: x,
-              top: y,
-              width: tam,
-              height: tam,
-              borderRadius: "50%",
-              background: i % 4 === 0 ? p.linhas : "#FFFFFF",
-              boxShadow: `0 0 ${tam * 3}px ${tam}px rgba(${p.raio},0.35)`,
-              opacity: (0.18 + 0.5 * prof) * pisca,
-            }}
-          />
-        );
-      })}
-    </AbsoluteFill>
-  );
-};
-
-// ---------------------------------------------------------------- triângulos vazados (desenho da logo) flutuando
-const TRIS = [
-  { x: 1500, y: 260, s: 220, vx: -0.55, vy: 0.12, rot: -8, op: 0.22 },
-  { x: 260, y: 820, s: 150, vx: 0.45, vy: -0.18, rot: 12, op: 0.18 },
-  { x: 1180, y: 900, s: 110, vx: 0.3, vy: -0.32, rot: 4, op: 0.2 },
-  { x: 420, y: 170, s: 90, vx: 0.6, vy: 0.08, rot: -14, op: 0.16 },
-];
-const Triangulos: React.FC<{ op: number }> = ({ op }) => {
-  const f = useCurrentFrame();
-  const p = usePaleta();
-  return (
-    <svg width={W} height={H} style={{ position: "absolute", inset: 0, opacity: op }}>
-      {TRIS.map((t, i) => {
-        const x = t.x + t.vx * f;
-        const y = t.y + t.vy * f;
-        const h = t.s * 0.866;
-        const pts = `${x},${y - (2 * h) / 3} ${x + t.s / 2},${y + h / 3} ${x - t.s / 2},${y + h / 3}`;
-        return (
-          <polygon
-            key={i}
-            points={pts}
-            fill="none"
-            stroke={i % 2 ? p.linhas : BRANCO}
-            strokeWidth={2}
-            strokeLinejoin="round"
-            opacity={t.op}
-            transform={`rotate(${t.rot + f * 0.03 * (i % 2 ? 1 : -1)} ${x} ${y})`}
-          />
-        );
-      })}
-    </svg>
-  );
-};
-
-// ---------------------------------------------------------------- palavra-chave + selo (estilo GC)
+// ---------------------------------------------------------------- palavra-chave + tracinho na cor de destaque
 // A máscara tem folga em cima e embaixo para não cortar acentos (Ã, Ê, Á) nem cedilha (Ç).
 const FOLGA = { paddingTop: "0.32em", paddingBottom: "0.28em", marginTop: "-0.32em", marginBottom: "-0.28em" };
-const Palavra: React.FC<{ texto: string; selo: string; f: number; sai: number }> = ({ texto, selo, f, sai }) => {
+const Palavra: React.FC<{ texto: string; f: number; sai: number }> = ({ texto, f, sai }) => {
   const { fps } = useVideoConfig();
   const p = usePaleta();
-  const linha = k(f, PALAVRA_ATRASO, PALAVRA_ATRASO + 16);
+  const traco = k(f, PALAVRA_ATRASO + 8, PALAVRA_ATRASO + 26);
   const saida = k(f, sai - 8, sai, 0, 1, SUAVE);
   return (
-    <div style={{ position: "absolute", left: 120, bottom: 150, fontFamily: FONTE, opacity: 1 - saida, transform: `translateX(${-60 * saida}px)` }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 18, marginBottom: 14 }}>
-        <div style={{ width: 54 * linha, height: 4, background: p.acento, borderRadius: 2 }} />
-        <div style={{ overflow: "hidden", fontSize: 24, ...FOLGA }}>
-          <div
-            style={{
-              fontWeight: 700,
-              letterSpacing: 8,
-              color: BRANCO,
-              lineHeight: 1.1,
-              textShadow: "0 2px 12px rgba(0,8,30,0.5)",
-              transform: `translateY(${(1 - k(f, PALAVRA_ATRASO + 4, PALAVRA_ATRASO + 18)) * 160}%)`,
-            }}
-          >
-            {selo}
-          </div>
-        </div>
-      </div>
+    <div style={{ position: "absolute", left: 120, bottom: 160, fontFamily: FONTE, opacity: 1 - saida, transform: `translateX(${-60 * saida}px)` }}>
       <div style={{ display: "flex", overflow: "hidden", fontSize: 132, ...FOLGA }}>
         {texto.split("").map((c, i) => {
           const s = spring({ frame: f - PALAVRA_ATRASO - i * 1.4, fps, config: { damping: 200, mass: 0.6 } });
@@ -287,6 +212,10 @@ const Palavra: React.FC<{ texto: string; selo: string; f: number; sai: number }>
             </span>
           );
         })}
+      </div>
+      <div style={{ display: "flex", gap: 10, marginTop: 18, marginLeft: 6 }}>
+        <div style={{ width: 120 * traco, height: 9, background: p.acento, borderRadius: 2, boxShadow: `0 0 16px ${p.brilhoAcento}` }} />
+        <div style={{ width: 26 * k(f, PALAVRA_ATRASO + 14, PALAVRA_ATRASO + 28), height: 9, background: p.acento, borderRadius: 2, opacity: 0.55 }} />
       </div>
     </div>
   );
@@ -337,7 +266,7 @@ const CenaA: React.FC = () => {
       </AbsoluteFill>
       {borda(-1)}
       {borda(1)}
-      <Palavra texto="INFORMAÇÃO" selo="PALÁCIO JOSÉ AUGUSTO · NATAL/RN" f={f - HIT[0]} sai={HIT[1] - HIT[0] + 4} />
+      <Palavra texto="INFORMAÇÃO" f={f - HIT[0]} sai={HIT[1] - HIT[0] + 4} />
     </AbsoluteFill>
   );
 };
@@ -370,37 +299,36 @@ const CenaB: React.FC = () => {
           return <line key={i} x1={x0 + inc} y1={0} x2={x0} y2={H} stroke={p.linhas} strokeWidth={2} />;
         })}
       </svg>
-      <Palavra texto="TRANSPARÊNCIA" selo="TV ASSEMBLEIA RN" f={f} sai={HIT[2] - HIT[1] + 4} />
+      <Palavra texto="TRANSPARÊNCIA" f={f} sai={HIT[2] - HIT[1] + 4} />
     </AbsoluteFill>
   );
 };
 
-// C · o triângulo da logo cresce do centro e abre a escadaria
+// C · faixas inclinadas nas cores da edição varrem a tela e abrem a escadaria
 const CenaC: React.FC = () => {
   const f = useCurrentFrame();
+  const p = usePaleta();
   const dur = HIT[3] - HIT[2] + SOBREPOE;
-  const S = k(f, 0, 24, 0, 4800);
-  const cx = W / 2;
-  const cy = 600;
-  const tri = (s: number) => {
-    const hh = s * 0.866;
-    return [
-      [cx, cy - (2 * hh) / 3],
-      [cx + s / 2, cy + hh / 3],
-      [cx - s / 2, cy + hh / 3],
-    ];
-  };
-  const pts = tri(S).map(([x, y]) => `${x}px ${y}px`).join(", ");
-  const contorno = tri(S * 1.06 + 40);
+  const inc = 260;
+  const faixa = (atraso: number) => k(f, atraso, atraso + 20, -inc - 40, W + 60, Easing.bezier(0.7, 0, 0.25, 1));
+  const borda = faixa(6);
+  const cores = [
+    { cor: p.acento, atraso: 0, larg: 70 },
+    { cor: p.linhas, atraso: 3, larg: 110 },
+    { cor: p.base, atraso: 6, larg: 160 },
+  ];
+  const poli = (x: number, larg: number) => `${x + inc}px 0, ${x + inc + larg}px 0, ${x + larg}px ${H}px, ${x}px ${H}px`;
   return (
     <AbsoluteFill>
-      <AbsoluteFill style={{ clipPath: `polygon(${pts})` }}>
-        <Foto src="fachada-escadaria.jpg" f={f} dur={dur} zoom={[1.05, 1.22]} y={[0, -12]} origem="57% 58%" />
+      <AbsoluteFill style={{ clipPath: `polygon(0 0, ${borda + inc}px 0, ${borda}px ${H}px, 0 ${H}px)` }}>
+        <Foto src="fachada-escadaria.jpg" f={f} dur={dur} zoom={[1.12, 1.22]} y={[0, -12]} origem="57% 58%" />
       </AbsoluteFill>
-      <svg width={W} height={H} style={{ position: "absolute", inset: 0, opacity: S > 0 ? k(f, 14, 26, 1, 0, Easing.linear) : 0 }}>
-        <polygon points={contorno.map((q) => q.join(",")).join(" ")} fill="none" stroke={BRANCO} strokeWidth={3} />
-      </svg>
-      <Palavra texto="CIDADANIA" selo="O PARLAMENTO POTIGUAR" f={f} sai={HIT[3] - HIT[2] + 4} />
+      {f < 30 &&
+        cores.map((c, i) => {
+          const x = faixa(c.atraso);
+          return <AbsoluteFill key={i} style={{ background: c.cor, clipPath: `polygon(${poli(x, c.larg)})` }} />;
+        })}
+      <Palavra texto="CIDADANIA" f={f} sai={HIT[3] - HIT[2] + 4} />
     </AbsoluteFill>
   );
 };
@@ -631,16 +559,15 @@ export const JornalAssembleia: React.FC<{ edicao: Edicao }> = ({ edicao }) => {
   const f = useCurrentFrame();
   const p = PALETAS[edicao];
   const flash = f >= PICO - 1 ? Math.exp(-Math.max(0, f - PICO) / 4) * k(f, PICO - 2, PICO, 0, 1, Easing.linear) : 0;
-  const ondasFundo = k(f, 0, 90, 0, 1, Easing.out(Easing.cubic));
+  const ondasFundo = k(f, 0, 90, 0, 1, Easing.out(Easing.cubic)) * k(f, MORPH_INICIO - 10, LOGO_ENTRA - 12, 1, 0, Easing.linear);
   const moldura = k(f, HIT[0], HIT[0] + 20, 0, 1, Easing.linear) * k(f, PICO - 12, PICO - 2, 1, 0, Easing.linear);
-  const triangulos = k(f, HIT[0], HIT[0] + 30, 0, 1, Easing.linear) * k(f, PICO - 20, PICO, 1, 0.5, Easing.linear);
 
   return (
     <PaletaCtx.Provider value={p}>
       <AbsoluteFill style={{ backgroundColor: p.base, fontFamily: FONTE }}>
         <Img src={pasta(p.fundo)} style={{ position: "absolute", width: W, height: H }} />
         {/* ondas grandes ao fundo, visíveis na abertura e durante o morph */}
-        <Ondas cx={1500} cy={1000} r0={260} passo={70} n={9} progresso={ondasFundo} opacidade={0.35} pulso={((f / 5) % 22) - 6} />
+        {ondasFundo > 0 && <Ondas cx={1500} cy={1000} r0={260} passo={70} n={9} progresso={ondasFundo} opacidade={0.35 * ondasFundo} pulso={((f / 5) % 22) - 6} />}
 
         <Sequence from={0} durationInFrames={HIT[1] + SOBREPOE}>
           <CenaA />
@@ -656,8 +583,6 @@ export const JornalAssembleia: React.FC<{ edicao: Edicao }> = ({ edicao }) => {
           <CenaD />
         </Sequence>
 
-        <Triangulos op={triangulos} />
-        <Particulas op={k(f, 0, 20, 0, 1, Easing.linear)} />
         <Moldura op={moldura} />
 
         {/* raios de luz nos impactos da trilha */}
