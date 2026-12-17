@@ -471,14 +471,14 @@ const CenaD: React.FC = () => {
 };
 
 // ---------------------------------------------------------------- contorno da logo (linhas do usuário)
-// Acompanha exatamente o triângulo da foto no morph, ~10% maior (mais perto no eixo Z),
-// desenha-se de 0 a 100% até pousar sobre a logo e some em fade depois do pico.
+// Acompanha exatamente o triângulo da foto no morph, sempre 10% maior (acima no eixo Z, nunca colado na logo),
+// desenha-se de 0 a 100% e, no pico, sai crescendo e se apagando.
 const ContornoLogo: React.FC = () => {
   const f = useCurrentFrame();
   const p = usePaleta();
   if (f < MORPH_INICIO || f > CONTORNO_FIM + 2) return null;
   const { S, c, cf } = morphEm(f);
-  const z = 1 + CONTORNO_Z * (1 - k(f, MORPH_FIM - 10, MORPH_FIM + 2, 0, 1, SUAVE));
+  const z = 1 + CONTORNO_Z; // sempre 10% maior: nunca encosta na logo, fica "acima" no eixo Z
   // o desenho começa quando o triângulo já cabe na tela, para se ver de 0 a 100%
   const desenho = k(f, CONTORNO_DESENHO, MORPH_FIM + 2, 0, 1, Easing.inOut(Easing.quad));
   // no pico (o "pisca" da logo) o triângulo de linhas sai crescendo e se apagando, como os círculos

@@ -31,7 +31,7 @@ export const TRI = { x: LOGO.x + (1 * LOGO.w) / 396, y: LOGO.y + (2 * LOGO.h) / 
 // morph: o triângulo começa S0 vezes maior (cobrindo a tela, centro em MORPH_C0) e encolhe até a logo
 export const MORPH_S0 = 16;
 export const MORPH_C0 = { x: 960, y: 575 } as const;
-// o triângulo de linhas fica ~10% "mais perto" no eixo Z e só encosta na logo no fim do morph
+// o triângulo de linhas fica sempre 10% maior ("acima" no eixo Z) e nunca encosta na logo
 export const CONTORNO_Z = 0.1;
 export const ANEIS = { cx: 516, cy: 540 } as const; // centro dos círculos e do clarão
 export const ARCOS = { cx: 1700, cy: 1150, r0: 300, passo: 76, n: 9 } as const;
