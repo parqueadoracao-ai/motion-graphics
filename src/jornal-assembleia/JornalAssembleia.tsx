@@ -16,8 +16,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { CONTORNO_D, CONTORNO_VIEWBOX } from "./contornoLogo";
-import { LinhasLuz, opacidadeLinhasLuz } from "./LinhasLuz";
+import { CONTORNO_D, CONTORNO_VIEWBOX, pontoNoContorno } from "./contornoLogo";
 import { Edicao, PALETAS, Paleta } from "./paletas";
 import {
   ANEIS,
@@ -472,6 +471,13 @@ const CenaD: React.FC = () => {
 };
 
 // ---------------------------------------------------------------- contorno da logo (linhas do usuário)
+// luzes que deslizam pelo contorno: posição inicial e velocidade sorteadas (fração do caminho por quadro)
+const LUZES = Array.from({ length: 7 }, (_, i) => ({
+  ini: random(`luz-ini-${i}`),
+  vel: (0.006 + random(`luz-vel-${i}`) * 0.01) * (random(`luz-sent-${i}`) < 0.3 ? -1 : 1),
+  rastro: 0.025 + random(`luz-rastro-${i}`) * 0.03,
+}));
+const ESCALA_VB = 0.255; // px de tela por unidade do viewBox do contorno (TRI.w / 1278 ≈ TRI.h / 1178)
 // Acompanha exatamente o triângulo da foto no morph, sempre 10% maior (acima no eixo Z, nunca colado na logo),
 // desenha-se de 0 a 100% e, no pico, sai crescendo e se apagando.
 const ContornoLogo: React.FC = () => {
@@ -503,6 +509,45 @@ const ContornoLogo: React.FC = () => {
         filter: `drop-shadow(0 0 5px ${p.contornoBrilho})`,
       }}
     >
+      {/* luzes que deslizam pelas linhas: rastro curto + ponto brilhante, só no trecho já desenhado */}
+      {LUZES.map((l, i) => {
+        const pos = (((l.ini + f * l.vel) % 1) + 1) % 1;
+        if (pos > desenho) return null;
+        const rastro = l.rastro;
+        const [x, y] = pontoNoContorno(pos);
+        const px = 1 / (esc * ESCALA_VB); // 1 px de tela em unidades do viewBox
+        return (
+          <g key={i} opacity={k(desenho - pos, 0, 0.03)}>
+            <path
+              d={CONTORNO_D}
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth={3}
+              vectorEffect="non-scaling-stroke"
+              strokeLinecap="round"
+              pathLength={1}
+              strokeDasharray={`${rastro} ${1 - rastro}`}
+              strokeDashoffset={-(pos - rastro)}
+              opacity={0.85}
+            />
+            <circle cx={x} cy={y} r={16 * px} fill={p.contorno} opacity={0.3} />
+            <circle cx={x} cy={y} r={7.5 * px} fill={p.contorno} opacity={0.8} />
+            <circle cx={x} cy={y} r={3.4 * px} fill="#FFFFFF" />
+          </g>
+        );
+      })}
+      {/* ponta do desenho: uma luz na frente da linha que se forma */}
+      {desenho > 0 && desenho < 1 && (() => {
+        const [x, y] = pontoNoContorno(desenho);
+        const px = 1 / (esc * ESCALA_VB);
+        return (
+          <g>
+            <circle cx={x} cy={y} r={16 * px} fill={p.contorno} opacity={0.35} />
+            <circle cx={x} cy={y} r={7 * px} fill={p.contorno} opacity={0.85} />
+            <circle cx={x} cy={y} r={3.4 * px} fill="#FFFFFF" />
+          </g>
+        );
+      })()}
       <path
         d={CONTORNO_D}
         fill="none"
@@ -708,7 +753,6 @@ export const JornalAssembleia: React.FC<{ edicao: Edicao }> = ({ edicao }) => {
         </Sequence>
 
         <ContornoLogo />
-        <LinhasLuz p={p} op={opacidadeLinhasLuz(f)} />
         <Flare op={k(f, 6, 30, 0, 1, Easing.linear) * k(f, MORPH_INICIO - 20, MORPH_INICIO + 6, 1, 0, Easing.linear)} />
         <Pontinhos op={k(f, 0, 12, 0, 1, Easing.linear)} />
         <Moldura op={moldura} />
