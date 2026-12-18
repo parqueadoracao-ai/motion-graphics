@@ -16,7 +16,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { CONTORNO_D, CONTORNO_VIEWBOX, pontoNoContorno } from "./contornoLogo";
+import { CONTORNO_D, CONTORNO_VIEWBOX } from "./contornoLogo";
 import { Edicao, PALETAS, Paleta } from "./paletas";
 import {
   ANEIS,
@@ -471,12 +471,13 @@ const CenaD: React.FC = () => {
 };
 
 // ---------------------------------------------------------------- contorno da logo (linhas do usuário)
-// luzes que deslizam pelo contorno: posição inicial e velocidade sorteadas (fração do caminho por quadro)
-const LUZES = Array.from({ length: 7 }, (_, i) => ({
-  ini: random(`luz-ini-${i}`),
-  vel: (0.006 + random(`luz-vel-${i}`) * 0.01) * (random(`luz-sent-${i}`) < 0.3 ? -1 : 1),
-  rastro: 0.025 + random(`luz-rastro-${i}`) * 0.03,
-}));
+// brilhos suaves no contorno: cada um percorre um trecho curto (fração do caminho de "de" até "ate").
+// O caminho começa no topo: 0–0,14 lado esquerdo, 0,16–0,22 base, 0,22–0,84 curvas internas, 0,86–1 lado direito.
+const BRILHOS = [
+  { de: 0.045, ate: 0.105, ini: MORPH_FIM - 20, dur: 26, rastro: 0.035 }, // lado esquerdo, descendo
+  { de: 0.365, ate: 0.405, ini: MORPH_FIM - 14, dur: 24, rastro: 0.025 }, // entre as curvas internas
+  { de: 0.965, ate: 0.905, ini: MORPH_FIM - 2, dur: 22, rastro: 0.035 }, // lado direito, descendo
+];
 const ESCALA_VB = 0.255; // px de tela por unidade do viewBox do contorno (TRI.w / 1278 ≈ TRI.h / 1178)
 // Acompanha exatamente o triângulo da foto no morph, sempre 10% maior (acima no eixo Z, nunca colado na logo),
 // desenha-se de 0 a 100% e, no pico, sai crescendo e se apagando.
@@ -509,51 +510,42 @@ const ContornoLogo: React.FC = () => {
         filter: `drop-shadow(0 0 5px ${p.contornoBrilho})`,
       }}
     >
-      {/* luzes que deslizam pelas linhas: rastro curto + ponto brilhante, só no trecho já desenhado */}
-      {LUZES.map((l, i) => {
-        const pos = (((l.ini + f * l.vel) % 1) + 1) % 1;
-        if (pos > desenho) return null;
-        const rastro = l.rastro;
-        const [x, y] = pontoNoContorno(pos);
-        const px = 1 / (esc * ESCALA_VB); // 1 px de tela em unidades do viewBox
+      {/* brilhos suaves (referência: luz macia correndo numa linha): três trechos curtos, um de cada vez */}
+      {BRILHOS.map((b, i) => {
+        const vida = k(f, b.ini, b.ini + b.dur, 0, 1, Easing.inOut(Easing.sin));
+        if (vida <= 0 || vida >= 1) return null;
+        const pos = b.de + (b.ate - b.de) * vida;
+        if (Math.min(pos, b.de) > desenho) return null; // só no trecho já desenhado
+        const env = Math.sin(Math.PI * vida); // acende e apaga devagar
+        const comeco = b.ate > b.de ? pos - b.rastro : pos;
+        const px = 1 / (esc * ESCALA_VB);
+        const traco = (largura: number, cor: string, opacidade: number, blur: number) => (
+          <path
+            d={CONTORNO_D}
+            fill="none"
+            stroke={cor}
+            strokeWidth={largura * px}
+            strokeLinecap="round"
+            pathLength={1}
+            strokeDasharray={`${b.rastro} ${1 - b.rastro}`}
+            strokeDashoffset={-comeco}
+            opacity={opacidade * env}
+            style={blur ? { filter: `blur(${blur * px}px)` } : undefined}
+          />
+        );
         return (
-          <g key={i} opacity={k(desenho - pos, 0, 0.03)}>
-            <path
-              d={CONTORNO_D}
-              fill="none"
-              stroke="#FFFFFF"
-              strokeWidth={3}
-              vectorEffect="non-scaling-stroke"
-              strokeLinecap="round"
-              pathLength={1}
-              strokeDasharray={`${rastro} ${1 - rastro}`}
-              strokeDashoffset={-(pos - rastro)}
-              opacity={0.85}
-            />
-            <circle cx={x} cy={y} r={16 * px} fill={p.contorno} opacity={0.3} />
-            <circle cx={x} cy={y} r={7.5 * px} fill={p.contorno} opacity={0.8} />
-            <circle cx={x} cy={y} r={3.4 * px} fill="#FFFFFF" />
+          <g key={i}>
+            {traco(9, p.contorno, 0.35, 4)}
+            {traco(4, p.contorno, 0.55, 1.5)}
+            {traco(1.8, "#FFFFFF", 0.95, 0)}
           </g>
         );
       })}
-      {/* ponta do desenho: uma luz na frente da linha que se forma */}
-      {desenho > 0 && desenho < 1 && (() => {
-        const [x, y] = pontoNoContorno(desenho);
-        const px = 1 / (esc * ESCALA_VB);
-        return (
-          <g>
-            <circle cx={x} cy={y} r={16 * px} fill={p.contorno} opacity={0.35} />
-            <circle cx={x} cy={y} r={7 * px} fill={p.contorno} opacity={0.85} />
-            <circle cx={x} cy={y} r={3.4 * px} fill="#FFFFFF" />
-          </g>
-        );
-      })()}
       <path
         d={CONTORNO_D}
         fill="none"
         stroke={p.contorno}
-        strokeWidth={2.4 / esc}
-        vectorEffect="non-scaling-stroke"
+        strokeWidth={2.4 / (esc * ESCALA_VB)}
         strokeLinejoin="round"
         pathLength={1}
         strokeDasharray="1 1"
