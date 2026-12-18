@@ -16,7 +16,8 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { CONTORNO_D, CONTORNO_VIEWBOX } from "./contornoLogo";
+import { CONTORNO_D, CONTORNO_VIEWBOX, pontoNoContorno } from "./contornoLogo";
+import { LETRAS } from "./letras";
 import { Edicao, PALETAS, Paleta } from "./paletas";
 import {
   ANEIS,
@@ -38,6 +39,7 @@ import {
   MORPH_FIM,
   MORPH_INICIO,
   NOME,
+  LETRA_DESENHO,
   NOME_INICIO,
   PALAVRA_ATRASO,
   PASSO_LETRA,
@@ -533,11 +535,21 @@ const ContornoLogo: React.FC = () => {
             style={blur ? { filter: `blur(${blur * px}px)` } : undefined}
           />
         );
+        // flare na cabeça do brilho: miolo branco, halo na cor da edição e um traço anamórfico horizontal
+        const [hx, hy] = pontoNoContorno(pos);
+        const blur = (r: number) => ({ filter: `blur(${r * px}px)` });
         return (
           <g key={i}>
-            {traco(9, p.contorno, 0.35, 4)}
-            {traco(4, p.contorno, 0.55, 1.5)}
-            {traco(1.8, "#FFFFFF", 0.95, 0)}
+            {traco(14, p.contorno, 0.55, 6)}
+            {traco(6, p.contorno, 0.85, 2)}
+            {traco(2.4, "#FFFFFF", 1, 0)}
+            <g opacity={env}>
+              <circle cx={hx} cy={hy} r={26 * px} fill={p.contorno} opacity={0.55} style={blur(10)} />
+              <ellipse cx={hx} cy={hy} rx={70 * px} ry={1.8 * px} fill="#FFFFFF" opacity={0.85} style={blur(1.2)} />
+              <ellipse cx={hx} cy={hy} rx={1.6 * px} ry={22 * px} fill="#FFFFFF" opacity={0.45} style={blur(1.2)} />
+              <circle cx={hx} cy={hy} r={7 * px} fill="#FFFFFF" opacity={0.9} style={blur(2.5)} />
+              <circle cx={hx} cy={hy} r={3 * px} fill="#FFFFFF" />
+            </g>
           </g>
         );
       })}
@@ -556,30 +568,61 @@ const ContornoLogo: React.FC = () => {
 };
 
 // ================================================================= CARTELA FINAL
-// Formação do nome: cada letra vem de longe (maior, desfocada, deslocada) e todas pousam juntas no PICO da trilha.
-const Formacao: React.FC<{ texto: string; ordem0: number; estilo: React.CSSProperties; semente: string }> = ({ texto, ordem0, estilo, semente }) => {
+// Formação do nome: cada letra é desenhada por uma linha fina de 0 a 100% enquanto desliza um pouco até o lugar;
+// perto do fim ela se preenche e a linha some em fade. Ordem: da esquerda para a direita (as duas linhas juntas).
+const ESPACO = { JORNAL: -4, ASSEMBLEIA: 3 } as const;
+const INICIO_ASSEMBLEIA = 112; // largura aproximada do selo "DA" + espaço, só para ordenar da esquerda para a direita
+const ORDEM: Record<string, number> = (() => {
+  const todas: { chave: string; x: number }[] = [];
+  (["JORNAL", "ASSEMBLEIA"] as const).forEach((w) => {
+    let x = w === "JORNAL" ? 0 : INICIO_ASSEMBLEIA;
+    w.split("").forEach((c, i) => {
+      todas.push({ chave: `${w}${i}`, x });
+      x += LETRAS[w].letras[c].avanco + ESPACO[w];
+    });
+  });
+  todas.sort((a, b) => a.x - b.x);
+  return Object.fromEntries(todas.map((t, i) => [t.chave, i]));
+})();
+
+const Formacao: React.FC<{ palavra: "JORNAL" | "ASSEMBLEIA"; estilo: React.CSSProperties }> = ({ palavra, estilo }) => {
   const f = useCurrentFrame();
+  const p = usePaleta();
   return (
     <div style={{ display: "flex" }}>
-      {texto.split("").map((c, i) => {
-        const ini = NOME_INICIO + (ordem0 + i) * PASSO_LETRA * 0.5;
-        const pr = k(f, ini, PICO, 0, 1, Easing.bezier(0.55, 0, 0.8, 0.4)); // acelera até o impacto
-        const dx = 120 + random(`${semente}x${i}`) * 700; // só da direita, nunca sobre a logo
-        const dy = (random(`${semente}y${i}`) - 0.5) * 460;
-        const resto = 1 - pr;
-        const pos = f >= PICO ? 1 + 0.05 * Math.exp(-(f - PICO) / 4) : 1 + 1.6 * resto;
+      {palavra.split("").map((c, i) => {
+        const g = LETRAS[palavra].letras[c];
+        const ini = NOME_INICIO + ORDEM[`${palavra}${i}`] * PASSO_LETRA;
+        const linha = k(f, ini, ini + LETRA_DESENHO, 0, 1, Easing.inOut(Easing.quad));
+        const chega = k(f, ini, ini + LETRA_DESENHO + 1, 0, 1, Easing.out(Easing.cubic));
+        const preenche = k(f, ini + LETRA_DESENHO - 4, ini + LETRA_DESENHO + 2, 0, 1, Easing.linear);
+        const someLinha = k(f, ini + LETRA_DESENHO - 2, ini + LETRA_DESENHO + 4, 1, 0, Easing.linear);
+        const dx = 28 * (1 - chega); // deslocamento curto, vindo da direita
+        const dy = (random(`${palavra}${i}dy`) - 0.5) * 16 * (1 - chega);
         return (
-          <span
-            key={i}
-            style={{
-              display: "inline-block",
-              transform: `translate(${dx * resto}px, ${dy * resto}px) scale(${pos})`,
-              filter: `blur(${resto * 14}px)`,
-              opacity: Math.min(1, pr * 1.8),
-              ...estilo,
-            }}
-          >
+          <span key={i} style={{ position: "relative", display: "inline-block", color: "transparent", ...estilo }}>
             {c}
+            {f >= ini && (
+              <svg
+                width={g.avanco}
+                height={10}
+                style={{ position: "absolute", left: 0, top: 0, overflow: "visible", transform: `translate(${dx}px, ${dy}px)` }}
+              >
+                <path d={g.d} fill={BRANCO} opacity={preenche} />
+                <path
+                  d={g.d}
+                  fill="none"
+                  stroke={p.contorno}
+                  strokeWidth={1.6}
+                  strokeLinejoin="round"
+                  pathLength={1}
+                  strokeDasharray="1 1"
+                  strokeDashoffset={1 - linha}
+                  opacity={someLinha}
+                  style={{ filter: `drop-shadow(0 0 3px ${p.contornoBrilho})` }}
+                />
+              </svg>
+            )}
           </span>
         );
       })}
@@ -682,7 +725,7 @@ const Cartela: React.FC = () => {
       {/* nome: se forma no pico da trilha */}
       <div style={{ position: "absolute", left: NOME.x, top: NOME.y, fontFamily: FONTE, color: BRANCO, display: "flex", flexDirection: "column", gap: 4 }}>
         <div style={{ position: "relative" }}>
-          <Formacao texto="JORNAL" ordem0={0} semente="j" estilo={{ fontSize: 192, fontWeight: 900, letterSpacing: -4, lineHeight: 0.95 }} />
+          <Formacao palavra="JORNAL" estilo={{ fontSize: 192, fontWeight: 900, letterSpacing: ESPACO.JORNAL, lineHeight: 0.95 }} />
           <div
             style={{
               position: "absolute",
@@ -708,7 +751,7 @@ const Cartela: React.FC = () => {
           >
             DA
           </span>
-          <Formacao texto="ASSEMBLEIA" ordem0={3} semente="a" estilo={{ fontSize: 100, fontWeight: 800, letterSpacing: 3, lineHeight: 1 }} />
+          <Formacao palavra="ASSEMBLEIA" estilo={{ fontSize: 100, fontWeight: 800, letterSpacing: ESPACO.ASSEMBLEIA, lineHeight: 1 }} />
         </div>
       </div>
     </AbsoluteFill>

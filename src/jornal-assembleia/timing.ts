@@ -15,8 +15,11 @@ export const MORPH_FIM = 296;
 
 // cartela final
 export const LOGO_ENTRA = 290; // a logo real substitui o triângulo de foto
-export const NOME_INICIO = 279; // as letras começam a convergir e pousam no PICO
-export const PASSO_LETRA = 1.2;
+// nome: cada letra é desenhada por uma linha em LETRA_DESENHO quadros, uma após a outra (PASSO_LETRA),
+// da esquerda para a direita; a última (16ª) se completa no PICO
+export const LETRA_DESENHO = 13;
+export const PASSO_LETRA = 1;
+export const NOME_INICIO = HIT[4] - LETRA_DESENHO - 15 * PASSO_LETRA;
 export const DIVISOR = PICO - 4;
 export const ARCOS_INICIO = PICO - 2;
 export const BRILHO = PICO + 30; // brilho que atravessa o nome
