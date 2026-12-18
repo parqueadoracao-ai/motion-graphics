@@ -52,3 +52,6 @@ export const CONTORNO_FIM = PICO + 40;
 
 // mapa do RN em pontinhos na assinatura final (640x382 px), acima e à direita do nome, quase imperceptível
 export const MAPA = { x: 1240, y: 14, op: 0.16 } as const;
+
+// curvas da abertura (canto inferior direito): formam-se de baixo para cima e somem saindo por cima
+export const ONDAS_ABERTURA = { forma: 80, sai: 70, fim: 160 } as const;

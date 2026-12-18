@@ -38,6 +38,7 @@ import {
   LOGO,
   LOGO_ENTRA,
   MAPA,
+  ONDAS_ABERTURA,
   MORPH_FIM,
   MORPH_INICIO,
   NOME,
@@ -132,7 +133,8 @@ const Ondas: React.FC<{
   opacidade?: number;
   pulso?: number; // posição do pulso (em arcos), negativo = sem pulso
   respira?: number;
-}> = ({ cx, cy, r0, passo, n, progresso, opacidade = 0.45, pulso = -10, respira = 0 }) => {
+  cauda?: number; // 0..1: o início da linha também anda, e a linha sai pela outra ponta
+}> = ({ cx, cy, r0, passo, n, progresso, opacidade = 0.45, pulso = -10, respira = 0, cauda = 0 }) => {
   const p = usePaleta();
   return (
     <svg width={W} height={H} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
@@ -140,6 +142,8 @@ const Ondas: React.FC<{
         const r = r0 + i * passo + respira * (i + 1);
         const comp = (Math.PI * r * 120) / 180;
         const pr = Math.min(1, Math.max(0, progresso * 1.6 - i * (0.6 / n)));
+        const tr = Math.min(pr, Math.max(0, cauda * 1.6 - i * (0.6 / n)));
+        if (pr - tr <= 0.001) return null;
         const brilho = 1 + 1.3 * Math.exp(-((i - pulso) ** 2) / 1.2);
         return (
           <path
@@ -149,8 +153,8 @@ const Ondas: React.FC<{
             stroke={i % 3 === 0 ? p.linhas : BRANCO}
             strokeWidth={3}
             strokeLinecap="round"
-            strokeDasharray={comp}
-            strokeDashoffset={comp * (1 - pr)}
+            strokeDasharray={`${comp * (pr - tr)} ${comp * 2}`}
+            strokeDashoffset={-comp * tr}
             opacity={Math.min(0.95, opacidade * (1 - i / (n * 1.7)) * brilho)}
           />
         );
@@ -657,8 +661,6 @@ const Cartela: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ transform: `scale(${respiro})`, transformOrigin: "50% 52%" }}>
-      {/* anéis deitados em perspectiva (3D), finos, com pontinhos */}
-      <Piso3D f={f} entra={ARCOS_INICIO} cor={p.linhas} op={1} />
 
       {/* mapa do RN em pontinhos minúsculos, quase imperceptível, do lado do nome */}
       <svg
@@ -773,7 +775,9 @@ export const JornalAssembleia: React.FC<{ edicao: Edicao }> = ({ edicao }) => {
   const f = useCurrentFrame();
   const p = PALETAS[edicao];
   const flash = f >= PICO - 1 ? Math.exp(-Math.max(0, f - PICO) / 4) * k(f, PICO - 2, PICO, 0, 1, Easing.linear) : 0;
-  const ondasFundo = k(f, 0, 90, 0, 1, Easing.out(Easing.cubic)) * k(f, MORPH_INICIO - 10, LOGO_ENTRA - 12, 1, 0, Easing.linear);
+  // curvas da abertura: formam-se de baixo para cima e saem pela parte de cima, por cima das telas
+  const ondasForma = k(f, 0, ONDAS_ABERTURA.forma, 0, 1, Easing.inOut(Easing.cubic));
+  const ondasSai = k(f, ONDAS_ABERTURA.sai, ONDAS_ABERTURA.fim, 0, 1, Easing.inOut(Easing.cubic));
   const moldura = k(f, HIT[0], HIT[0] + 20, 0, 1, Easing.linear) * k(f, PICO - 12, PICO - 2, 1, 0, Easing.linear);
 
   return (
@@ -781,7 +785,8 @@ export const JornalAssembleia: React.FC<{ edicao: Edicao }> = ({ edicao }) => {
       <AbsoluteFill style={{ backgroundColor: p.base, fontFamily: FONTE }}>
         <Img src={pasta(p.fundo)} style={{ position: "absolute", width: W, height: H }} />
         {/* ondas grandes ao fundo, visíveis na abertura e durante o morph */}
-        {ondasFundo > 0 && <Ondas cx={1500} cy={1000} r0={260} passo={70} n={9} progresso={ondasFundo} opacidade={0.35 * ondasFundo} pulso={((f / 5) % 22) - 6} />}
+        {/* anéis em perspectiva (3D) no fundo desde o início: na assinatura já estão em movimento */}
+        <Piso3D f={f} entra={-400} cor={p.linhas} op={1} />
 
         <Sequence from={0} durationInFrames={HIT[1] + SOBREPOE}>
           <CenaA />
@@ -789,6 +794,9 @@ export const JornalAssembleia: React.FC<{ edicao: Edicao }> = ({ edicao }) => {
         <Sequence from={HIT[1]} durationInFrames={HIT[2] - HIT[1] + SOBREPOE}>
           <CenaB />
         </Sequence>
+        {f < ONDAS_ABERTURA.fim && (
+          <Ondas cx={1500} cy={1000} r0={260} passo={70} n={9} progresso={ondasForma} cauda={ondasSai} opacidade={0.32} />
+        )}
         <Sequence from={HIT[2]} durationInFrames={HIT[3] - HIT[2] + SOBREPOE}>
           <CenaC />
         </Sequence>
