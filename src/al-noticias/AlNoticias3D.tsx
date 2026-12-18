@@ -2,12 +2,12 @@ import "@fontsource/inter/800.css";
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
-import { AbsoluteFill, Img, interpolate, Easing, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, random, interpolate, Easing, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Whoosh } from "../Whoosh";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { PECAS, LARGURA_AL } from "./forma";
-import { CENA, TRANSICAO, N_CLONES, AL_SOLIDO, NOTICIAS } from "./timing";
+import { CENA, TRANSICAO, N_CLONES, AL_SOLIDO, NOTICIAS, REVELA, REVELA_FIM } from "./timing";
 
 // Paleta nova (referências): azul royal com vidro fosco claro
 // fundo: 4 tons bem próximos (#2D66F6, #2A5FEF, #2659E6, #2252DC) em public/al-noticias/fundo.png
@@ -19,6 +19,7 @@ export const COR = {
   vidro: "#8DB6FF",
   vidroClaro: "#BFD6FF",
   luzAzul: "#1F86FF",
+  luzLaranja: "#FF9A3C",
 } as const;
 
 // quanto a câmera final mira abaixo do AL, para o conjunto AL + NOTÍCIAS ficar centrado
@@ -117,35 +118,54 @@ function poseNoQuadro(u: number, f: number): Pose {
   return pose;
 }
 
-// câmera de cada cena
+// câmera de cada cena: sempre planos fechados, presa a UM clone e enquadrando só uma letra,
+// alternando A → L → A → L. O conjunto nunca aparece inteiro; a revelação é só na assinatura (REVELA).
+type V3 = [number, number, number];
+const LETRA = { A: [-0.72, 0.4, 0] as V3, L: [0.72, -0.35, 0] as V3 }; // pontos no contorno (unidades da placa)
+type Plano = { u: number; letra: keyof typeof LETRA; de: V3; ate: V3 }; // de/ate: posição da câmera no referencial da placa
+const PLANOS: Plano[] = [
+  { u: 0.96, letra: "A", de: [-0.5, 0.3, 2.1], ate: [0.45, 0.15, 1.8] }, // 1 · onda
+  { u: 0.6, letra: "L", de: [0.6, -0.5, 1.5], ate: [-0.2, 0.3, 1.3] }, // 2 · espiral
+  { u: 0, letra: "A", de: [1.4, 0.4, 4.6], ate: [0.5, 0.1, 3.9] }, // 3 · túnel (placas gigantes)
+  { u: 0.5, letra: "L", de: [0.55, 0.25, 2.3], ate: [0.2, 0.1, 2.0] }, // 4 · formação
+];
+const FINAL = { p: [0, 0.35 - AJUSTE_Y, 7.2] as V3, a: [0, 0.35 - AJUSTE_Y, 0] as V3 };
+
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _e = new THREE.Euler();
+function noMundo(ps: Pose, local: V3, escala: boolean): V3 {
+  _q.setFromEuler(_e.set(ps.r[0], ps.r[1], ps.r[2]));
+  const v = new THREE.Vector3(...local);
+  if (escala) v.multiplyScalar(ps.s);
+  v.applyQuaternion(_q);
+  return [ps.p[0] + v.x, ps.p[1] + v.y, ps.p[2] + v.z];
+}
+
 function camera(f: number) {
-  const pos = [
-    [0.5, 1.4, 8.5],
-    [-1.5, 2.2, 7.5],
-    [3.4, 0.7, 2.6],
-    [0, 0.35 - AJUSTE_Y, 7.2],
-  ];
-  const alvo = [
-    [0, -0.2, -1],
-    [0, 0, -1.2],
-    [0, -0.6, -4],
-    [0, 0.35 - AJUSTE_Y, 0],
-  ];
   const inicios = [CENA.onda, CENA.espiral, CENA.tunel, CENA.formacao];
-  let p = pos[0];
-  let a = alvo[0];
+  const fins = [CENA.espiral, CENA.tunel, CENA.formacao, REVELA];
+  const plano = (i: number) => {
+    const { u, letra, de, ate } = PLANOS[i];
+    const k = interpolate(f, [inicios[i] - TRANSICAO, fins[i] + TRANSICAO], [0, 1], { ...clamp, easing: suave });
+    // na formação a câmera mira o lugar final da letra (as placas chegam nela)
+    const ps: Pose = i === 3 ? { p: [0, 0.35, 0], r: [0, 0, 0], s: 1 } : poseNoQuadro(u, f);
+    const off = de.map((v, j) => lerp(v, ate[j], k)) as V3;
+    const alvo = noMundo(ps, LETRA[letra], true);
+    const cam = noMundo({ ...ps, p: alvo }, off, false);
+    return { p: cam, a: alvo };
+  };
+  let c = plano(0);
   for (let i = 1; i < 4; i++) {
-    const k = interpolate(f, [inicios[i] - TRANSICAO / 2, inicios[i] + TRANSICAO / 2], [0, 1], {
-      ...clamp,
-      easing: suave,
-    });
-    p = p.map((v, j) => lerp(v, pos[i][j], k));
-    a = a.map((v, j) => lerp(v, alvo[i][j], k));
+    const k = interpolate(f, [inicios[i] - TRANSICAO / 2, inicios[i] + TRANSICAO / 2], [0, 1], { ...clamp, easing: suave });
+    if (k <= 0) break;
+    const n = plano(i);
+    c = { p: c.p.map((v, j) => lerp(v, n.p[j], k)) as V3, a: c.a.map((v, j) => lerp(v, n.a[j], k)) as V3 };
   }
-  // leve deriva contínua (câmera "viva")
-  const final = interpolate(f, [CENA.formacao, AL_SOLIDO], [1, 0], clamp);
-  const d = Math.sin(f / 40) * 0.15 * final;
-  return { p: [p[0] + d, p[1], p[2]] as const, a: a as unknown as [number, number, number] };
+  // revelação: recua até o enquadramento final
+  const r = interpolate(f, [REVELA, REVELA_FIM], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
+  c = { p: c.p.map((v, j) => lerp(v, FINAL.p[j], r)) as V3, a: c.a.map((v, j) => lerp(v, FINAL.a[j], r)) as V3 };
+  return { p: c.p, a: c.a };
 }
 
 const Ambiente: React.FC = () => {
@@ -197,7 +217,7 @@ const Cena3D: React.FC = () => {
         color: "#E9EEF6",
         dithering: true,
         metalness: 0.9,
-        roughness: 0.18,
+        roughness: 0.24,
         clearcoat: 1,
         clearcoatRoughness: 0.08,
         envMapIntensity: 1.3,
@@ -231,6 +251,17 @@ const Cena3D: React.FC = () => {
       {/* luz de recorte branca, por trás, para acender as bordas */}
       <directionalLight position={[-3, 4, -5]} intensity={2.5} color="#ffffff" />
       <pointLight position={[-4, 3, 2]} intensity={10} distance={12} color="#ffffff" />
+      {/* luzes de recorte para os fillets nunca ficarem pretos: branca por cima e pela esquerda,
+          laranja por baixo e na diagonal inferior direita (cada quina sempre pega alguma luz) */}
+      <directionalLight position={[0, 6, 3.5]} intensity={1.8} color="#ffffff" />
+      <directionalLight position={[-6, 0.5, 3]} intensity={1.4} color="#ffffff" />
+      <directionalLight position={[0.5, -6, 3.5]} intensity={2.6} color={COR.luzLaranja} />
+      <directionalLight position={[5, -3, 2.5]} intensity={1.5} color={COR.luzLaranja} />
+      {/* recorte forte vindo da esquerda e de trás: acende o fillet e a lateral esquerda do L (e do A) */}
+      <directionalLight position={[-5, 0.4, -2.5]} intensity={4.5} color="#ffffff" />
+      <directionalLight position={[-5, -0.8, 0.6]} intensity={3.2} color={COR.luzAzul} />
+      {/* recorte por cima e de trás: acende as quinas superiores (topo do pé do L, travessão do A) */}
+      <directionalLight position={[0.3, 5, -2.5]} intensity={4} color="#ffffff" />
       {somePlacas > 0 &&
         Array.from({ length: N_CLONES }, (_, i) => {
           const u = i / (N_CLONES - 1);
@@ -266,21 +297,49 @@ const Cena3D: React.FC = () => {
   );
 };
 
-// pontinhos pequenos e discretos, derivando devagar
-const Pontinhos: React.FC<{ f: number }> = ({ f }) => {
-  const pts = useMemo(() => {
-    let x = 12345;
-    const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
-    return Array.from({ length: 170 }, () => ({ x: rnd() * 1920, y: rnd() * 1080, r: 0.8 + rnd() * 1.4, o: 0.1 + rnd() * 0.25, v: 0.2 + rnd() * 0.5 }));
-  }, []);
-  return (
-    <svg width={1920} height={1080} style={{ position: "absolute" }}>
-      {pts.map((p, i) => (
-        <circle key={i} cx={(p.x + f * p.v) % 1920} cy={p.y - f * p.v * 0.3} r={p.r} fill="#DDE8FF" opacity={p.o} />
-      ))}
-    </svg>
-  );
-};
+// campos de pontinhos de composição (mesmo estilo da vinheta do Jornal da Assembleia):
+// blocos em grade, com pontos que diminuem do centro para as bordas, acendendo coluna a coluna,
+// cintilando em onda e derivando devagar. Ficam nos cantos, longe do AL e do NOTÍCIAS.
+type Campo = { x: number; y: number; cols: number; rows: number; passo: number; tipo: "ponto" | "traco"; vx: number; vy: number; ini: number; op: number };
+const CAMPOS: Campo[] = [
+  { x: 70, y: 70, cols: 16, rows: 9, passo: 20, tipo: "traco", vx: 0.12, vy: 0.03, ini: 0, op: 0.32 },
+  { x: 1440, y: 50, cols: 18, rows: 11, passo: 18, tipo: "ponto", vx: -0.1, vy: 0.05, ini: 8, op: 0.38 },
+  { x: 30, y: 640, cols: 6, rows: 16, passo: 22, tipo: "ponto", vx: 0.05, vy: -0.1, ini: 20, op: 0.26 },
+  { x: 1560, y: 760, cols: 16, rows: 12, passo: 18, tipo: "ponto", vx: -0.08, vy: -0.06, ini: 30, op: 0.3 },
+  { x: 1180, y: 60, cols: 9, rows: 5, passo: 22, tipo: "traco", vx: 0.1, vy: 0.04, ini: 90, op: 0.24 },
+];
+const Pontinhos: React.FC<{ f: number }> = ({ f }) => (
+  <svg width={1920} height={1080} style={{ position: "absolute", inset: 0, mixBlendMode: "screen" }}>
+    {CAMPOS.map((c, ci) => {
+      const ox = c.x + c.vx * f;
+      const oy = c.y + c.vy * f;
+      const els: React.ReactNode[] = [];
+      for (let i = 0; i < c.cols; i++) {
+        const acende = interpolate(f, [c.ini + i * 1.5, c.ini + i * 1.5 + 10], [0, 1], clamp);
+        if (acende <= 0) continue;
+        for (let j = 0; j < c.rows; j++) {
+          const dx = (i - (c.cols - 1) / 2) / (c.cols / 2);
+          const dy = (j - (c.rows - 1) / 2) / (c.rows / 2);
+          const peso = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy));
+          const falha = random(`al-c${ci}-${i}-${j}`);
+          if (peso <= 0.05 || falha < 0.18) continue;
+          const onda = 0.45 + 0.55 * Math.sin(f * 0.07 - (i + j * 0.6) * 0.45 + ci);
+          const a = Math.min(1, 2.1 * c.op * peso * onda * acende * (0.6 + 0.4 * falha));
+          const x = ox + i * c.passo;
+          const y = oy + j * c.passo;
+          els.push(
+            c.tipo === "ponto" ? (
+              <circle key={`${i}-${j}`} cx={x} cy={y} r={0.8 + 1.4 * peso} fill="#FFFFFF" opacity={a} />
+            ) : (
+              <rect key={`${i}-${j}`} x={x} y={y} width={4 + 5 * peso} height={2} rx={1} fill="#FFFFFF" opacity={a} />
+            ),
+          );
+        }
+      }
+      return <g key={ci}>{els}</g>;
+    })}
+  </svg>
+);
 
 // flare discreto: brilho suave + traço anamórfico fino, deslizando
 const Flare: React.FC<{ f: number }> = ({ f }) => {
@@ -312,15 +371,15 @@ export const AlNoticias3D: React.FC = () => {
     <AbsoluteFill>
       {/* degradê de 4 azuis gerado em OKLab com dithering (scripts/degrade_sem_faixas.py), sem faixas */}
       <Img src={staticFile("al-noticias/fundo.png")} style={{ position: "absolute", width, height }} />
-      {[CENA.onda + 6, CENA.espiral, CENA.tunel, CENA.formacao, AL_SOLIDO].map((t) => (
+      {[CENA.onda + 6, CENA.espiral, CENA.tunel, CENA.formacao, REVELA].map((t) => (
         <Whoosh key={t} at={t} />
       ))}
       <Whoosh at={NOTICIAS} volume={0.55} />
-      <Pontinhos f={f} />
       <Flare f={f} />
       <ThreeCanvas width={width} height={height} camera={{ fov: 30, position: [0, 0, 8] }} gl={{ alpha: true, antialias: true }}>
         <Cena3D />
       </ThreeCanvas>
+      <Pontinhos f={f} />
       <div
         style={{
           position: "absolute",
