@@ -24,7 +24,6 @@ export const NOME_INICIO = HIT[4] - LETRA_DESENHO - 15 * PASSO_LETRA;
 export const NOME_DESLIZE = 180;
 export const DIVISOR = PICO - 4;
 export const ARCOS_INICIO = PICO - 2;
-export const BRILHO = PICO + 30; // brilho que atravessa o nome
 
 // palavra-chave de cada cena (entra alguns frames após o corte)
 export const PALAVRA_ATRASO = 10;

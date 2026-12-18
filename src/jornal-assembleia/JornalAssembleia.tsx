@@ -23,7 +23,6 @@ import {
   ANEIS,
   ARCOS,
   ARCOS_INICIO,
-  BRILHO,
   CURSOR,
   CONTORNO_DESENHO,
   CONTORNO_FIM,
@@ -651,7 +650,6 @@ const Cartela: React.FC = () => {
   const clarao = k(f, LOGO_ENTRA - 4, PICO + 6, 0, 1, Easing.out(Easing.cubic));
   const claraoVive = 1 + 0.04 * Math.sin((f - PICO) / 9); // o clarão "respira"
   const divisor = k(f, DIVISOR, DIVISOR + 18);
-  const brilho = k(f, BRILHO, BRILHO + 26, -0.3, 1.3, SUAVE);
   const selo = spring({ frame: f - PICO, fps, config: { damping: 11, mass: 0.6 } });
   const arcos = k(f, ARCOS_INICIO, ARCOS_INICIO + 40, 0, 1, Easing.out(Easing.cubic));
   const pulsoArcos = f > PICO + 30 ? ((f - PICO - 30) / 4) % 20 : -10; // pulso que corre pelos arcos
@@ -734,14 +732,6 @@ const Cartela: React.FC = () => {
       <div style={{ position: "absolute", left: NOME.x, top: NOME.y, fontFamily: FONTE, color: BRANCO, display: "flex", flexDirection: "column", gap: 4 }}>
         <div style={{ position: "relative" }}>
           <Formacao palavra="JORNAL" estilo={{ fontSize: 192, fontWeight: 900, letterSpacing: ESPACO.JORNAL, lineHeight: 0.95 }} />
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background: `linear-gradient(105deg, rgba(255,255,255,0) ${brilho * 100 - 12}%, rgba(255,255,255,0.8) ${brilho * 100}%, rgba(255,255,255,0) ${brilho * 100 + 12}%)`,
-              mixBlendMode: "overlay",
-            }}
-          />
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
           <span
