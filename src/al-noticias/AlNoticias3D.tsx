@@ -2,14 +2,15 @@ import "@fontsource/inter/800.css";
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
-import { AbsoluteFill, interpolate, Easing, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, interpolate, Easing, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { Whoosh } from "../Whoosh";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { PECAS, LARGURA_AL } from "./forma";
 import { CENA, TRANSICAO, N_CLONES, AL_SOLIDO, NOTICIAS } from "./timing";
 
 // Paleta nova (referências): azul royal com vidro fosco claro
-export const FUNDO = ["#2D66F6", "#2A5FEF", "#2659E6", "#2252DC"] as const; // 4 tons bem próximos
+// fundo: 4 tons bem próximos (#2D66F6, #2A5FEF, #2659E6, #2252DC) em public/al-noticias/fundo.png
 export const COR = {
   fundoClaro: "#EAF2FF",
   fundoMedio: "#8FB2FF",
@@ -174,6 +175,7 @@ const Cena3D: React.FC = () => {
     () =>
       new THREE.MeshPhysicalMaterial({
         color: COR.vidro,
+        dithering: true,
         metalness: 0,
         roughness: 0.22,
         // transparência por opacidade (render leve); reflexo discreto vem do ambiente + verniz
@@ -193,6 +195,7 @@ const Cena3D: React.FC = () => {
   const metal = useMemo(
     () => new THREE.MeshPhysicalMaterial({
         color: "#E9EEF6",
+        dithering: true,
         metalness: 0.9,
         roughness: 0.18,
         clearcoat: 1,
@@ -285,8 +288,7 @@ const Flare: React.FC<{ f: number }> = ({ f }) => {
   const y = 300 + Math.sin(f / 50) * 20;
   return (
     <>
-      <div style={{ position: "absolute", left: x - 260, top: y - 260, width: 520, height: 520, borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(220,235,255,.35) 0%, rgba(160,200,255,.12) 35%, rgba(120,170,255,0) 70%)" }} />
+      <Img src={staticFile("al-noticias/flare.png")} style={{ position: "absolute", left: x - 300, top: y - 300, width: 600, height: 600 }} />
       <div style={{ position: "absolute", left: x - 700, top: y - 1, width: 1400, height: 2,
         background: "linear-gradient(90deg, rgba(200,225,255,0), rgba(220,235,255,.45) 50%, rgba(200,225,255,0))", filter: "blur(.6px)" }} />
       <div style={{ position: "absolute", left: 3840 - x * 2 - 30 + 600, top: 1080 - y - 30, width: 60, height: 60, borderRadius: "50%",
@@ -307,11 +309,13 @@ export const AlNoticias3D: React.FC = () => {
   const sobe = interpolate(f, [NOTICIAS, NOTICIAS + 18], [24, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
   const letras = "NOTÍCIAS".split("");
   return (
-    <AbsoluteFill
-      style={{
-        background: `linear-gradient(135deg, ${FUNDO[0]} 0%, ${FUNDO[1]} 35%, ${FUNDO[2]} 68%, ${FUNDO[3]} 100%)`,
-      }}
-    >
+    <AbsoluteFill>
+      {/* degradê de 4 azuis gerado em OKLab com dithering (scripts/degrade_sem_faixas.py), sem faixas */}
+      <Img src={staticFile("al-noticias/fundo.png")} style={{ position: "absolute", width, height }} />
+      {[CENA.onda + 6, CENA.espiral, CENA.tunel, CENA.formacao, AL_SOLIDO].map((t) => (
+        <Whoosh key={t} at={t} />
+      ))}
+      <Whoosh at={NOTICIAS} volume={0.55} />
       <Pontinhos f={f} />
       <Flare f={f} />
       <ThreeCanvas width={width} height={height} camera={{ fov: 30, position: [0, 0, 8] }} gl={{ alpha: true, antialias: true }}>

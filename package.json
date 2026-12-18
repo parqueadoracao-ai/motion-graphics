@@ -8,7 +8,8 @@
     "sfx": "python3 scripts/make-whoosh.py",
     "render": "remotion render CartelaTeste out/cartela-teste.mp4",
     "build:previsao-rn": "node previsao-rn/build.mjs",
-    "build:vetor": "node vetor/build.mjs"
+    "build:vetor": "node vetor/build.mjs",
+    "render:al-noticias": "remotion render AlNoticias3D out/al-noticias-3d-frames --sequence --image-format=png --gl=swangle --timeout=240000 && remotion render AlNoticias3D out/al-noticias-3d.wav --codec=wav && ffmpeg -y -framerate 30 -i out/al-noticias-3d-frames/element-%03d.png -i out/al-noticias-3d.wav -c:v libx264 -preset veryfast -crf 12 -tune grain -x264-params aq-mode=3:deblock=-2,-2 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -shortest out/al-noticias-3d.mp4"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",
