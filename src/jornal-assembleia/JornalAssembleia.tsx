@@ -16,7 +16,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { CONTORNO_D, CONTORNO_VIEWBOX, pontoNoContorno } from "./contornoLogo";
+import { CONTORNO_D, CONTORNO_VIEWBOX } from "./contornoLogo";
 import { LETRAS } from "./letras";
 import { Edicao, PALETAS, Paleta } from "./paletas";
 import {
@@ -476,9 +476,9 @@ const CenaD: React.FC = () => {
 // brilhos suaves no contorno: cada um percorre um trecho curto (fração do caminho de "de" até "ate").
 // O caminho começa no topo: 0–0,14 lado esquerdo, 0,16–0,22 base, 0,22–0,84 curvas internas, 0,86–1 lado direito.
 const BRILHOS = [
-  { de: 0.045, ate: 0.105, ini: MORPH_FIM - 20, dur: 26, rastro: 0.035 }, // lado esquerdo, descendo
-  { de: 0.365, ate: 0.405, ini: MORPH_FIM - 14, dur: 24, rastro: 0.025 }, // entre as curvas internas
-  { de: 0.965, ate: 0.905, ini: MORPH_FIM - 2, dur: 22, rastro: 0.035 }, // lado direito, descendo
+  { de: 0.04, ate: 0.1, ini: MORPH_FIM - 20, dur: 34, rastro: 0.06 }, // lado esquerdo, descendo
+  { de: 0.365, ate: 0.4, ini: MORPH_FIM - 12, dur: 30, rastro: 0.035 }, // entre as curvas internas
+  { de: 0.97, ate: 0.91, ini: MORPH_FIM - 2, dur: 30, rastro: 0.06 }, // lado direito, descendo
 ];
 const ESCALA_VB = 0.255; // px de tela por unidade do viewBox do contorno (TRI.w / 1278 ≈ TRI.h / 1178)
 // Acompanha exatamente o triângulo da foto no morph, sempre 10% maior (acima no eixo Z, nunca colado na logo),
@@ -519,40 +519,47 @@ const ContornoLogo: React.FC = () => {
         const pos = b.de + (b.ate - b.de) * vida;
         if (Math.min(pos, b.de) > desenho) return null; // só no trecho já desenhado
         const env = Math.sin(Math.PI * vida); // acende e apaga devagar
-        const comeco = b.ate > b.de ? pos - b.rastro : pos;
         const px = 1 / (esc * ESCALA_VB);
-        const traco = (largura: number, cor: string, opacidade: number, blur: number) => (
-          <path
-            d={CONTORNO_D}
-            fill="none"
-            stroke={cor}
-            strokeWidth={largura * px}
-            strokeLinecap="round"
-            pathLength={1}
-            strokeDasharray={`${b.rastro} ${1 - b.rastro}`}
-            strokeDashoffset={-comeco}
-            opacity={opacidade * env}
-            style={blur ? { filter: `blur(${blur * px}px)` } : undefined}
-          />
-        );
-        // flare na cabeça do brilho: miolo branco, halo na cor da edição e um traço anamórfico horizontal
-        const [hx, hy] = pontoNoContorno(pos);
-        const blur = (r: number) => ({ filter: `blur(${r * px}px)` });
+        // trecho aceso: camadas cada vez mais curtas e claras em volta da cabeça da luz (afunila nas pontas)
+        const trecho = (comp: number, largura: number, cor: string, opacidade: number, blur: number) => {
+          const comeco = (b.ate > b.de ? pos - comp : pos) + (b.ate > b.de ? 1 : -1) * comp * 0.25;
+          return (
+            <path
+              d={CONTORNO_D}
+              fill="none"
+              stroke={cor}
+              strokeWidth={largura * px}
+              strokeLinecap="round"
+              pathLength={1}
+              strokeDasharray={`${comp} ${1 - comp}`}
+              strokeDashoffset={-comeco}
+              opacity={opacidade * env}
+              style={blur ? { filter: `blur(${blur * px}px)` } : undefined}
+            />
+          );
+        };
         return (
           <g key={i}>
-            {traco(14, p.contorno, 0.55, 6)}
-            {traco(6, p.contorno, 0.85, 2)}
-            {traco(2.4, "#FFFFFF", 1, 0)}
-            <g opacity={env}>
-              <circle cx={hx} cy={hy} r={26 * px} fill={p.contorno} opacity={0.55} style={blur(10)} />
-              <ellipse cx={hx} cy={hy} rx={70 * px} ry={1.8 * px} fill="#FFFFFF" opacity={0.85} style={blur(1.2)} />
-              <ellipse cx={hx} cy={hy} rx={1.6 * px} ry={22 * px} fill="#FFFFFF" opacity={0.45} style={blur(1.2)} />
-              <circle cx={hx} cy={hy} r={7 * px} fill="#FFFFFF" opacity={0.9} style={blur(2.5)} />
-              <circle cx={hx} cy={hy} r={3 * px} fill="#FFFFFF" />
-            </g>
+            {trecho(b.rastro * 1.6, 28, p.contorno, 0.55, 14)}
+            {trecho(b.rastro, 10, p.contorno, 0.9, 3)}
+            {trecho(b.rastro * 0.6, 7, "#FFFFFF", 0.7, 3)}
+            {trecho(b.rastro * 0.4, 3.2, "#FFFFFF", 1, 0)}
           </g>
         );
       })}
+      {/* brilho difuso (gaussiano) atrás da linha */}
+      <path
+        d={CONTORNO_D}
+        fill="none"
+        stroke={p.contorno}
+        strokeWidth={12 / (esc * ESCALA_VB)}
+        strokeLinejoin="round"
+        pathLength={1}
+        strokeDasharray="1 1"
+        strokeDashoffset={1 - desenho}
+        opacity={0.35}
+        style={{ filter: `blur(${8 / (esc * ESCALA_VB)}px)` }}
+      />
       <path
         d={CONTORNO_D}
         fill="none"
@@ -597,7 +604,7 @@ const Formacao: React.FC<{ palavra: "JORNAL" | "ASSEMBLEIA"; estilo: React.CSSPr
         const chega = k(f, ini, ini + LETRA_DESENHO + 1, 0, 1, Easing.out(Easing.cubic));
         const preenche = k(f, ini + LETRA_DESENHO - 4, ini + LETRA_DESENHO + 2, 0, 1, Easing.linear);
         const someLinha = k(f, ini + LETRA_DESENHO - 2, ini + LETRA_DESENHO + 4, 1, 0, Easing.linear);
-        const dx = 28 * (1 - chega); // deslocamento curto, vindo da direita
+        const dx = -28 * (1 - chega); // deslocamento curto, da esquerda para a direita, dentro da tela
         const dy = (random(`${palavra}${i}dy`) - 0.5) * 16 * (1 - chega);
         return (
           <span key={i} style={{ position: "relative", display: "inline-block", color: "transparent", ...estilo }}>
