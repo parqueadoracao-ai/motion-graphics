@@ -49,3 +49,6 @@ export const CURSOR = 12;
 // e, no pico, sai crescendo e se apagando até CONTORNO_FIM
 export const CONTORNO_DESENHO = MORPH_INICIO + 22;
 export const CONTORNO_FIM = PICO + 40;
+
+// mapa do RN em pontinhos na assinatura final (640x382 px), acima e à direita do nome, quase imperceptível
+export const MAPA = { x: 1240, y: 14, op: 0.16 } as const;

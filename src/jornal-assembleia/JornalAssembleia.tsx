@@ -18,6 +18,8 @@ import {
 } from "remotion";
 import { CONTORNO_D, CONTORNO_VIEWBOX } from "./contornoLogo";
 import { LETRAS } from "./letras";
+import { MAPA_RN } from "./mapaRN";
+import { Piso3D } from "./Piso3D";
 import { Edicao, PALETAS, Paleta } from "./paletas";
 import {
   ANEIS,
@@ -35,6 +37,7 @@ import {
   HIT,
   LOGO,
   LOGO_ENTRA,
+  MAPA,
   MORPH_FIM,
   MORPH_INICIO,
   NOME,
@@ -651,13 +654,22 @@ const Cartela: React.FC = () => {
   const claraoVive = 1 + 0.04 * Math.sin((f - PICO) / 9); // o clarão "respira"
   const divisor = k(f, DIVISOR, DIVISOR + 18);
   const selo = spring({ frame: f - PICO, fps, config: { damping: 11, mass: 0.6 } });
-  const arcos = k(f, ARCOS_INICIO, ARCOS_INICIO + 40, 0, 1, Easing.out(Easing.cubic));
-  const pulsoArcos = f > PICO + 30 ? ((f - PICO - 30) / 4) % 20 : -10; // pulso que corre pelos arcos
 
   return (
     <AbsoluteFill style={{ transform: `scale(${respiro})`, transformOrigin: "50% 52%" }}>
-      {/* ondas da direita, saindo da tela */}
-      <Ondas cx={ARCOS.cx} cy={ARCOS.cy} r0={ARCOS.r0} passo={ARCOS.passo} n={ARCOS.n} progresso={arcos} pulso={pulsoArcos} opacidade={0.42} respira={Math.sin(f / 22) * 1.5} />
+      {/* anéis deitados em perspectiva (3D), finos, com pontinhos */}
+      <Piso3D f={f} entra={ARCOS_INICIO} cor={p.linhas} op={1} />
+
+      {/* mapa do RN em pontinhos minúsculos, quase imperceptível, do lado do nome */}
+      <svg
+        width={MAPA_RN.w}
+        height={MAPA_RN.h}
+        style={{ position: "absolute", left: MAPA.x, top: MAPA.y, opacity: MAPA.op * k(f, PICO + 6, PICO + 50, 0, 1, Easing.linear) }}
+      >
+        {MAPA_RN.pontos.map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r={1.1} fill="#FFFFFF" />
+        ))}
+      </svg>
 
       {/* clarão branco atrás da logo, centrado nos círculos */}
       <Img
@@ -787,7 +799,8 @@ export const JornalAssembleia: React.FC<{ edicao: Edicao }> = ({ edicao }) => {
 
         <ContornoLogo />
         <Flare op={k(f, 6, 30, 0, 1, Easing.linear) * k(f, MORPH_INICIO - 20, MORPH_INICIO + 6, 1, 0, Easing.linear)} />
-        <Pontinhos op={k(f, 0, 12, 0, 1, Easing.linear)} />
+        {/* na assinatura os pontinhos dos cantos dão lugar ao mapa do RN */}
+        <Pontinhos op={k(f, 0, 12, 0, 1, Easing.linear) * k(f, PICO, PICO + 40, 1, 0.25, Easing.linear)} />
         <Moldura op={moldura} />
 
         {/* raios de luz nos impactos da trilha */}
