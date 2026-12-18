@@ -3,7 +3,6 @@ import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import { AbsoluteFill, Img, random, interpolate, Easing, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { Whoosh } from "../Whoosh";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { PECAS, LARGURA_AL } from "./forma";
@@ -371,10 +370,6 @@ export const AlNoticias3D: React.FC = () => {
     <AbsoluteFill>
       {/* degradê de 4 azuis gerado em OKLab com dithering (scripts/degrade_sem_faixas.py), sem faixas */}
       <Img src={staticFile("al-noticias/fundo.png")} style={{ position: "absolute", width, height }} />
-      {[CENA.onda + 6, CENA.espiral, CENA.tunel, CENA.formacao, REVELA].map((t) => (
-        <Whoosh key={t} at={t} />
-      ))}
-      <Whoosh at={NOTICIAS} volume={0.55} />
       <Flare f={f} />
       <ThreeCanvas width={width} height={height} camera={{ fov: 30, position: [0, 0, 8] }} gl={{ alpha: true, antialias: true }}>
         <Cena3D />
