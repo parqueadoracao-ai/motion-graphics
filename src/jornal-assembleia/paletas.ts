@@ -22,6 +22,7 @@ export type Paleta = {
   flash: string; // clarão do impacto final
   contorno: string; // linhas que desenham a logo no morph
   contornoBrilho: string;
+  flare: string; // cor do feixe de luz (hex de 6 dígitos)
 };
 
 export const PALETAS: Record<Edicao, Paleta> = {
@@ -35,14 +36,15 @@ export const PALETAS: Record<Edicao, Paleta> = {
     brilhoAcento: "rgba(255,194,75,0.6)",
     linhas: "#BFE0FF",
     tintFoto: "#1E78FF",
-    tintOp: 0.2,
+    tintOp: 0.15,
     sombraFoto: "#0A2A63",
-    sombraOp: 0.08,
-    filtroFoto: "saturate(0.85) contrast(1.06) brightness(1.04)",
+    sombraOp: 0.06,
+    filtroFoto: "sepia(0.12) saturate(0.95) contrast(1.1) brightness(1.13)",
     raio: "150,200,255",
     flash: "#E6F2FF",
     contorno: "#FFC24B",
     contornoBrilho: "rgba(255,194,75,0.55)",
+    flare: "#3F8CFF",
   },
   "19h": {
     id: "19h",
@@ -54,13 +56,14 @@ export const PALETAS: Record<Edicao, Paleta> = {
     brilhoAcento: "rgba(140,107,255,0.7)",
     linhas: "#A9B4FF",
     tintFoto: "#4B3BD0",
-    tintOp: 0.3,
+    tintOp: 0.22,
     sombraFoto: "#120F40",
-    sombraOp: 0.2,
-    filtroFoto: "saturate(0.72) contrast(1.08) brightness(0.97)",
+    sombraOp: 0.13,
+    filtroFoto: "sepia(0.14) saturate(0.85) contrast(1.1) brightness(1.08)",
     raio: "160,150,255",
     flash: "#E4E2FF",
     contorno: "#B9A6FF",
     contornoBrilho: "rgba(140,107,255,0.7)",
+    flare: "#8F7BFF",
   },
 };

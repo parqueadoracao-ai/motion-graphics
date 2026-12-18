@@ -54,4 +54,4 @@ export const CONTORNO_FIM = PICO + 40;
 export const MAPA = { x: 1240, y: 14, op: 0.16 } as const;
 
 // curvas da abertura (canto inferior direito): formam-se de baixo para cima e somem saindo por cima
-export const ONDAS_ABERTURA = { forma: 80, sai: 70, fim: 160 } as const;
+export const ONDAS_ABERTURA = { forma: 44, sai: 36, fim: 84 } as const; // fecham antes da transição (HIT[1])

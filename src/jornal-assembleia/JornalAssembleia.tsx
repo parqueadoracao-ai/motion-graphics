@@ -20,7 +20,6 @@ import { CONTORNO_D, CONTORNO_VIEWBOX } from "./contornoLogo";
 import { LETRAS } from "./letras";
 import { MAPA_RN } from "./mapaRN";
 import { Piso3D } from "./Piso3D";
-import { Vidro } from "./Vidro";
 import { Edicao, PALETAS, Paleta } from "./paletas";
 import {
   ANEIS,
@@ -251,20 +250,26 @@ const Pontinhos: React.FC<{ op: number }> = ({ op }) => {
 // ---------------------------------------------------------------- flare quente, pequeno, passeando no alto à direita
 const Flare: React.FC<{ op: number }> = ({ op }) => {
   const f = useCurrentFrame();
+  const p = usePaleta();
   if (op <= 0) return null;
-  const fx = 1380 + 230 * Math.sin(f / 70);
-  const fy = 250 + 70 * Math.sin(f / 53 + 1);
-  const cintila = 0.9 + 0.1 * Math.sin(f / 6);
-  const fantasma = (t: number, tam: number, a: number) => {
-    const gx = 960 + (960 - fx) * t;
-    const gy = 540 + (540 - fy) * t;
-    return <Img src={pasta("flare-fantasma.png")} style={{ position: "absolute", left: gx - tam / 2, top: gy - tam / 2, width: tam, height: tam, opacity: a }} />;
-  };
+  // feixe de luz alongado (anamórfico): núcleo branco, halo na cor da edição e um risco fino inclinado
+  const fx = 1500 + 120 * Math.sin(f / 80);
+  const fy = 230 + 40 * Math.sin(f / 61 + 1);
+  const cintila = 0.92 + 0.08 * Math.sin(f / 7);
+  const ang = -12 + 2 * Math.sin(f / 90);
+  const caixa = (w: number, h: number, fundo: string, o: number, extra: React.CSSProperties = {}) => (
+    <div style={{ position: "absolute", left: fx - w / 2, top: fy - h / 2, width: w, height: h, background: fundo, opacity: o, ...extra }} />
+  );
   return (
-    <AbsoluteFill style={{ mixBlendMode: "screen", opacity: op }}>
-      <Img src={pasta("flare.png")} style={{ position: "absolute", left: fx - 500, top: fy - 180, width: 1000, height: 360, opacity: 0.6 * cintila }} />
-      {fantasma(-0.35, 90, 0.5)}
-      {fantasma(0.2, 60, 0.45)}
+    <AbsoluteFill style={{ mixBlendMode: "screen", opacity: op * cintila }}>
+      {caixa(760, 760, `radial-gradient(closest-side, ${p.flare}88, ${p.flare}2a 45%, transparent)`, 1)}
+      <div style={{ position: "absolute", inset: 0, transform: `rotate(${ang}deg)`, transformOrigin: `${fx}px ${fy}px` }}>
+        {caixa(1900, 110, `radial-gradient(closest-side, ${p.flare}cc, ${p.flare}44 50%, transparent)`, 0.9, { filter: "blur(8px)" })}
+        {caixa(1500, 9, `radial-gradient(closest-side, #ffffff, ${p.flare} 35%, transparent)`, 1, { filter: "blur(1px)" })}
+        {caixa(520, 3, "radial-gradient(closest-side, #ffffff, transparent)", 1)}
+      </div>
+      {caixa(240, 240, "radial-gradient(closest-side, #ffffff, #ffffffaa 25%, transparent)", 1)}
+      {caixa(46, 46, "radial-gradient(closest-side, #ffffff, #ffffff 40%, transparent)", 1)}
     </AbsoluteFill>
   );
 };
@@ -653,6 +658,11 @@ const Cartela: React.FC = () => {
 
   const logoOp = k(f, LOGO_ENTRA, LOGO_ENTRA + 10, 0, 1, Easing.linear);
   const pulso = f >= PICO ? 1 + 0.06 * Math.exp(-(f - PICO) / 5) : 1;
+  // luz na logo: percurso lento em oito dentro da peça, entra depois do impacto
+  const luzT = (f - PICO) / 30;
+  const luzX = 50 + 26 * Math.sin(luzT * 0.9);
+  const luzY = 58 + 16 * Math.sin(luzT * 1.8 + 0.6);
+  const luzLogo = 0.85 * k(f, PICO + 8, PICO + 30, 0, 1, Easing.linear);
   const respiro = 1 + 0.025 * k(f, PICO, DURACAO, 0, 1, Easing.out(Easing.quad));
   const aneis = k(f, PICO - 4, PICO + 30);
   const clarao = k(f, LOGO_ENTRA - 4, PICO + 6, 0, 1, Easing.out(Easing.cubic));
@@ -727,6 +737,20 @@ const Cartela: React.FC = () => {
         }}
       >
         <Img src={pasta("logo-triangulo.png")} style={{ width: "100%", height: "100%" }} />
+        {/* luz suave que passeia pela peça e clareia o azul (efeito metal/prata), recortada no desenho da logo */}
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            WebkitMaskImage: `url(${pasta("logo-triangulo.png")})`,
+            maskImage: `url(${pasta("logo-triangulo.png")})`,
+            WebkitMaskSize: "100% 100%",
+            maskSize: "100% 100%",
+            mixBlendMode: "screen",
+            opacity: luzLogo,
+            background: `radial-gradient(ellipse 62% 48% at ${luzX}% ${luzY}%, rgba(236,240,248,0.75), rgba(205,215,232,0.4) 40%, transparent 78%)`,
+          }}
+        />
       </div>
 
       {/* traço vertical */}
@@ -772,7 +796,7 @@ const Cartela: React.FC = () => {
 };
 
 // ================================================================= composição
-export const JornalAssembleia: React.FC<{ edicao: Edicao; vidro?: boolean }> = ({ edicao, vidro = false }) => {
+export const JornalAssembleia: React.FC<{ edicao: Edicao }> = ({ edicao }) => {
   const f = useCurrentFrame();
   const p = PALETAS[edicao];
   const flash = f >= PICO - 1 ? Math.exp(-Math.max(0, f - PICO) / 4) * k(f, PICO - 2, PICO, 0, 1, Easing.linear) : 0;
@@ -801,12 +825,10 @@ export const JornalAssembleia: React.FC<{ edicao: Edicao; vidro?: boolean }> = (
         <Sequence from={HIT[2]} durationInFrames={HIT[3] - HIT[2] + SOBREPOE}>
           <CenaC />
         </Sequence>
-        {vidro && <Vidro f={f} camada="tras" />}
         {f >= LOGO_ENTRA - 12 && <Cartela />}
         <Sequence from={HIT[3]} durationInFrames={LOGO_ENTRA + 12 - HIT[3]}>
           <CenaD />
         </Sequence>
-        {vidro && <Vidro f={f} camada="frente" />}
 
         <ContornoLogo />
         <Flare op={k(f, 6, 30, 0, 1, Easing.linear) * k(f, MORPH_INICIO - 20, MORPH_INICIO + 6, 1, 0, Easing.linear)} />
