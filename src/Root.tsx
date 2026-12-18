@@ -32,5 +32,24 @@ export const RemotionRoot: React.FC = () => (
       width={1920}
       height={1080}
     />
+    {/* variante "vidro" (v17): fitas translúcidas com filete laranja */}
+    <Composition
+      id="JornalAssembleia13h30Vidro"
+      component={JornalAssembleia}
+      defaultProps={{ edicao: "13h30" as const, vidro: true }}
+      durationInFrames={DURACAO}
+      fps={FPS}
+      width={1920}
+      height={1080}
+    />
+    <Composition
+      id="JornalAssembleia19hVidro"
+      component={JornalAssembleia}
+      defaultProps={{ edicao: "19h" as const, vidro: true }}
+      durationInFrames={DURACAO}
+      fps={FPS}
+      width={1920}
+      height={1080}
+    />
   </>
 );

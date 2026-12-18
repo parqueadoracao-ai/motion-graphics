@@ -20,6 +20,7 @@ import { CONTORNO_D, CONTORNO_VIEWBOX } from "./contornoLogo";
 import { LETRAS } from "./letras";
 import { MAPA_RN } from "./mapaRN";
 import { Piso3D } from "./Piso3D";
+import { Vidro } from "./Vidro";
 import { Edicao, PALETAS, Paleta } from "./paletas";
 import {
   ANEIS,
@@ -771,7 +772,7 @@ const Cartela: React.FC = () => {
 };
 
 // ================================================================= composição
-export const JornalAssembleia: React.FC<{ edicao: Edicao }> = ({ edicao }) => {
+export const JornalAssembleia: React.FC<{ edicao: Edicao; vidro?: boolean }> = ({ edicao, vidro = false }) => {
   const f = useCurrentFrame();
   const p = PALETAS[edicao];
   const flash = f >= PICO - 1 ? Math.exp(-Math.max(0, f - PICO) / 4) * k(f, PICO - 2, PICO, 0, 1, Easing.linear) : 0;
@@ -795,15 +796,17 @@ export const JornalAssembleia: React.FC<{ edicao: Edicao }> = ({ edicao }) => {
           <CenaB />
         </Sequence>
         {f < ONDAS_ABERTURA.fim && (
-          <Ondas cx={1500} cy={1000} r0={260} passo={70} n={9} progresso={ondasForma} cauda={ondasSai} opacidade={0.32} />
+          <Ondas cx={1500} cy={1110} r0={260} passo={70} n={9} progresso={ondasForma} cauda={ondasSai} opacidade={0.32} />
         )}
         <Sequence from={HIT[2]} durationInFrames={HIT[3] - HIT[2] + SOBREPOE}>
           <CenaC />
         </Sequence>
+        {vidro && <Vidro f={f} camada="tras" />}
         {f >= LOGO_ENTRA - 12 && <Cartela />}
         <Sequence from={HIT[3]} durationInFrames={LOGO_ENTRA + 12 - HIT[3]}>
           <CenaD />
         </Sequence>
+        {vidro && <Vidro f={f} camada="frente" />}
 
         <ContornoLogo />
         <Flare op={k(f, 6, 30, 0, 1, Easing.linear) * k(f, MORPH_INICIO - 20, MORPH_INICIO + 6, 1, 0, Easing.linear)} />
