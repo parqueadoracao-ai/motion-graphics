@@ -20,6 +20,8 @@ export const LOGO_ENTRA = 290; // a logo real substitui o triângulo de foto
 export const LETRA_DESENHO = 13;
 export const PASSO_LETRA = 1;
 export const NOME_INICIO = HIT[4] - LETRA_DESENHO - 15 * PASSO_LETRA;
+// cada letra desliza da direita para a esquerda até o lugar: cerca de 25% da largura do nome (~720 px)
+export const NOME_DESLIZE = 180;
 export const DIVISOR = PICO - 4;
 export const ARCOS_INICIO = PICO - 2;
 export const BRILHO = PICO + 30; // brilho que atravessa o nome

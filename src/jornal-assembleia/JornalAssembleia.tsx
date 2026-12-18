@@ -40,6 +40,7 @@ import {
   MORPH_INICIO,
   NOME,
   LETRA_DESENHO,
+  NOME_DESLIZE,
   NOME_INICIO,
   PALAVRA_ATRASO,
   PASSO_LETRA,
@@ -540,10 +541,10 @@ const ContornoLogo: React.FC = () => {
         };
         return (
           <g key={i}>
-            {trecho(b.rastro * 1.6, 28, p.contorno, 0.55, 14)}
-            {trecho(b.rastro, 10, p.contorno, 0.9, 3)}
-            {trecho(b.rastro * 0.6, 7, "#FFFFFF", 0.7, 3)}
-            {trecho(b.rastro * 0.4, 3.2, "#FFFFFF", 1, 0)}
+            {trecho(b.rastro * 1.6, 22, p.contorno, 0.55, 12)}
+            {trecho(b.rastro, 6, p.contorno, 0.9, 2)}
+            {trecho(b.rastro * 0.6, 4.5, "#FFFFFF", 0.7, 2)}
+            {trecho(b.rastro * 0.4, 2, "#FFFFFF", 1, 0)}
           </g>
         );
       })}
@@ -552,7 +553,7 @@ const ContornoLogo: React.FC = () => {
         d={CONTORNO_D}
         fill="none"
         stroke={p.contorno}
-        strokeWidth={12 / (esc * ESCALA_VB)}
+        strokeWidth={8 / (esc * ESCALA_VB)}
         strokeLinejoin="round"
         pathLength={1}
         strokeDasharray="1 1"
@@ -564,7 +565,7 @@ const ContornoLogo: React.FC = () => {
         d={CONTORNO_D}
         fill="none"
         stroke={p.contorno}
-        strokeWidth={2.4 / (esc * ESCALA_VB)}
+        strokeWidth={1.5 / (esc * ESCALA_VB)}
         strokeLinejoin="round"
         pathLength={1}
         strokeDasharray="1 1"
@@ -604,7 +605,7 @@ const Formacao: React.FC<{ palavra: "JORNAL" | "ASSEMBLEIA"; estilo: React.CSSPr
         const chega = k(f, ini, ini + LETRA_DESENHO + 1, 0, 1, Easing.out(Easing.cubic));
         const preenche = k(f, ini + LETRA_DESENHO - 4, ini + LETRA_DESENHO + 2, 0, 1, Easing.linear);
         const someLinha = k(f, ini + LETRA_DESENHO - 2, ini + LETRA_DESENHO + 4, 1, 0, Easing.linear);
-        const dx = -28 * (1 - chega); // deslocamento curto, da esquerda para a direita, dentro da tela
+        const dx = NOME_DESLIZE * (1 - chega); // desliza da direita para a esquerda (~25% da largura do nome)
         const dy = (random(`${palavra}${i}dy`) - 0.5) * 16 * (1 - chega);
         return (
           <span key={i} style={{ position: "relative", display: "inline-block", color: "transparent", ...estilo }}>
